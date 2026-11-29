@@ -172,7 +172,7 @@ class MeteorologieController extends AbstractController
             $mail->isSMTP();
             $mail->Host = 'smtp.gmail.com';
             $mail->SMTPAuth = true;
-            $mail->Username = 'dvmta39@gmail.com';
+            $mail->Username = 'meteastro.contact@gmail.com';
             $mail->Password = $_ENV['SMTP_PASS'] ?? '';
             $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
             $mail->Port = 587;

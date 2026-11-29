@@ -18,4 +18,5 @@ return [
     '/user/update-profile' => ['UserController', 'updateProfile'],
     '/user/update-newsletter' => ['UserController', 'updateNewsletter'],
     '/cron/check-newsletter' => ['NewsletterCronController', 'checkNewsletter'],
+    '/contenu' => ['ContenuController', 'index'],
 ];

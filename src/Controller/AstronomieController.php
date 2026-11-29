@@ -258,16 +258,16 @@ class AstronomieController extends AbstractController
             $mail->isSMTP();
             $mail->Host = 'smtp.gmail.com';
             $mail->SMTPAuth = true;
-            $mail->Username = 'dvmta39@gmail.com';
-            $mail->Password = 'pnnikshkztituxfj'; // Idéalement, à passer via $_ENV['SMTP_PASS']
+            $mail->Username = 'meteastro.contact@gmail.com';
+            $mail->Password = 'imqrhnwglhootkma'; // Idéalement, à passer via $_ENV['SMTP_PASS']
             $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
             $mail->Port = 587;
             $mail->CharSet = 'UTF-8';
             $mail->SMTPDebug = 0;
 
             // Destinataires
-            $mail->setFrom('dvmta39@gmail.com', 'Meteastro - Station de Contrôle');
-            $mail->addAddress('dvmta39@gmail.com');
+            $mail->setFrom('meteastro.contact@gmail.com', 'Meteastro - Station de Contrôle');
+            $mail->addAddress('meteastro.contact@gmail.com');
             $mail->addReplyTo($email, $pseudo);
 
             // Intégration du Logo

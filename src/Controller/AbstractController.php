@@ -36,7 +36,7 @@ abstract class AbstractController
         // Fusion des paramètres généraux et des données personnalisées ($data)
         $viewParams = array_merge([
             'code' => $code,
-            'message' => $errorMessage
+            'message' => $errorMessage,
         ], $data);
 
         // Rendu du template
@@ -52,5 +52,4 @@ abstract class AbstractController
         include __DIR__ . '/../../templates/' . ltrim($template, '/') . '.php';
         return ob_get_clean(); // retourne le contenu capturé
     }
-
 }

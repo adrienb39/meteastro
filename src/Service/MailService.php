@@ -24,8 +24,8 @@ class MailService
         // Idéalement passés via $_ENV / .env (voir commentaire dans
         // AstronomieController::contactProcess sur SMTP_PASS).
         $this->host     = getenv('SMTP_HOST') ?: 'smtp.gmail.com';
-        $this->user     = getenv('SMTP_USER') ?: 'dvmta39@gmail.com';
-        $this->pass     = getenv('SMTP_PASS') ?: 'pnnikshkztituxfj';
+        $this->user     = getenv('SMTP_USER') ?: 'meteastro.contact@gmail.com';
+        $this->pass     = getenv('SMTP_PASS') ?: 'imqrhnwglhootkma';
         $this->fromName = getenv('SMTP_FROM_NAME') ?: 'Meteastro - Station de Contrôle';
         $this->logoPath = __DIR__ . '/../../public/assets/images/logo.png';
         $this->logoUrl  = 'https://meteastro.fr/assets/images/logo.png';
