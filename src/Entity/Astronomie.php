@@ -8,57 +8,78 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Table(name: 'astronomie')]
 class Astronomie
 {
+    public const TYPE = 'astronomie';
+
     #[ORM\Id]
-    #[ORM\GeneratedValue(strategy: "AUTO")]
-    #[ORM\Column(name: 'id', type: "integer")]
-    private int $id;
+    #[ORM\GeneratedValue(strategy: 'AUTO')]
+    #[ORM\Column(name: 'id', type: 'integer')]
+    private ?int $id = null;
 
-    #[ORM\Column(name: 'title', type: "string", length: 100)]
-    private string $title;
+    #[ORM\Column(name: 'title', type: 'string', length: 100)]
+    private string $title = '';
 
-    #[ORM\Column(name: 'title_contenu', type: "string", length: 100)]
-    private string $titleContenu;
+    #[ORM\Column(name: 'title_contenu', type: 'string', length: 100)]
+    private string $titleContenu = '';
 
-    #[ORM\Column(name: 'contenu', type: "string")]
-    private string $contenu;
+    #[ORM\Column(name: 'contenu', type: 'string')]
+    private string $contenu = '';
 
-    #[ORM\Column(name: 'filename', type: "string", length: 200)]
-    private string $filename;
+    #[ORM\Column(name: 'filename', type: 'string', length: 200)]
+    private string $filename = '';
 
-    #[ORM\Column(name: 'background_img', type: "string", length: 255, nullable: true)]
-    private ?string $backgroundImg;
+    #[ORM\Column(name: 'background_img', type: 'string', length: 255, nullable: true)]
+    private ?string $backgroundImg = null;
 
-    #[ORM\Column(name: 'gallery_images', type: "string", nullable: true)]
-    private ?string $galleryImages;
+    #[ORM\Column(name: 'gallery_images', type: 'string', nullable: true)]
+    private ?string $galleryImages = null;
 
-    #[ORM\Column(name: 'music_file', type: "string", nullable: true)]
-    private ?string $musicFile;
+    #[ORM\Column(name: 'music_file', type: 'string', nullable: true)]
+    private ?string $musicFile = null;
 
-    #[ORM\Column(name: 'show_images', type: "boolean")]
+    #[ORM\Column(name: 'show_images', type: 'boolean')]
     private bool $showImages = true;
 
-    #[ORM\Column(name: 'enable_music', type: "boolean")]
+    #[ORM\Column(name: 'enable_music', type: 'boolean')]
     private bool $enableMusic = true;
 
-    #[ORM\Column(name: 'background_mode', type: "string", length: 20)]
+    #[ORM\Column(name: 'background_mode', type: 'string', length: 20)]
     private string $backgroundMode = 'animated';
 
-    #[ORM\Column(name: 'hud_feed_id', type: "string", length: 100, nullable: true)]
-    private ?string $hudFeedId;
+    #[ORM\Column(name: 'hud_feed_id', type: 'string', length: 100, nullable: true)]
+    private ?string $hudFeedId = null;
 
-    #[ORM\Column(name: 'verified', type: "boolean")]
+    #[ORM\Column(name: 'verified', type: 'boolean')]
     private bool $verified = false;
 
     #[ORM\Column(name: 'date_astronomie', type: 'datetime')]
     private \DateTimeInterface $dateAstronomie;
 
+    /** Écriture : passe par la relation $user. */
     #[ORM\ManyToOne(targetEntity: User::class)]
     #[ORM\JoinColumn(name: 'id_users', referencedColumnName: 'id_users')]
-    private User $user;
+    private ?User $user = null;
 
-    public function getId(): int
+    /**
+     * Lecture seule : même colonne que $user, exposée en entier pour
+     * findBy(['userId' => ...]) et getUserId() sans charger l'utilisateur.
+     */
+    #[ORM\Column(name: 'id_users', type: 'integer', nullable: true, insertable: false, updatable: false)]
+    private ?int $userId = null;
+
+    public function __construct()
+    {
+        $this->dateAstronomie = new \DateTime();
+    }
+
+    public function getId(): ?int
     {
         return $this->id;
+    }
+
+    /** Type de contenu, utilisé par ContenuController::index(). */
+    public function getType(): string
+    {
+        return self::TYPE;
     }
 
     public function getTitle(): string
@@ -96,9 +117,10 @@ class Astronomie
         return $this->filename;
     }
 
-    public function setFilename(string $filename): void
+    /** La colonne n'est pas nullable : null (aucun fichier) est stocké comme chaîne vide. */
+    public function setFilename(?string $filename): void
     {
-        $this->filename = $filename;
+        $this->filename = $filename ?? '';
     }
 
     public function getBackgroundImg(): ?string
@@ -131,14 +153,14 @@ class Astronomie
         $this->musicFile = $musicFile;
     }
 
-     public function getShowImages(): bool
+    public function getShowImages(): bool
     {
         return $this->showImages;
     }
 
-    public function setShowImages(bool $showImages): void
+    public function setShowImages(bool|int $showImages): void
     {
-        $this->showImages = $showImages;
+        $this->showImages = (bool) $showImages;
     }
 
     public function getEnableMusic(): bool
@@ -146,9 +168,9 @@ class Astronomie
         return $this->enableMusic;
     }
 
-    public function setEnableMusic(bool $enableMusic): void
+    public function setEnableMusic(bool|int $enableMusic): void
     {
-        $this->enableMusic = $enableMusic;
+        $this->enableMusic = (bool) $enableMusic;
     }
 
     public function getBackgroundMode(): string
@@ -168,7 +190,7 @@ class Astronomie
 
     public function setHudFeedId(?string $hudFeedId): void
     {
-        $this->hudFeedId = $hudFeedId;
+        $this->hudFeedId = ($hudFeedId === null || $hudFeedId === '') ? null : $hudFeedId;
     }
 
     public function getVerified(): bool
@@ -176,17 +198,29 @@ class Astronomie
         return $this->verified;
     }
 
+    /**
+     * Accepte un booléen ou l'ancien format 'o'/'n' (le contrôleur appelle setVerified('n') :
+     * sans cette conversion, la chaîne 'n' serait convertie en true et le contenu
+     * serait publié sans modération).
+     */
+    public function setVerified(bool|int|string $verified): void
+    {
+        $this->verified = is_string($verified)
+            ? in_array(strtolower(trim($verified)), ['o', 'y', 'oui', 'yes', '1', 'true'], true)
+            : (bool) $verified;
+    }
+
     public function getDateAstronomie(): \DateTimeInterface
     {
         return $this->dateAstronomie;
     }
 
-    public function setVerified(bool $verified): void
-    {
-        $this->verified = $verified;
-    }
+    public function getDateFormatted(string $format = 'd/m/Y'): string
+{
+    return $this->dateAstronomie->format($format);
+}
 
-    public function getUser(): User
+    public function getUser(): ?User
     {
         return $this->user;
     }
@@ -194,5 +228,10 @@ class Astronomie
     public function setUser(User $user): void
     {
         $this->user = $user;
+    }
+
+    public function getUserId(): ?int
+    {
+        return $this->userId;
     }
 }

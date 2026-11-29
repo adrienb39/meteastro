@@ -56,7 +56,7 @@
 		</div>
 
 		<div class="col-lg-5 d-none d-lg-block text-center mt-5">
-			<img src="/ressources/contenu.png" alt="Illustration astronomie" class="img-fluid rounded-4 shadow-lg" style="max-height: 450px;">
+			<img src="/assets/images/contenu.png" alt="Illustration astronomie" class="img-fluid rounded-4 shadow-lg" style="max-height: 450px;">
 			<div class="mt-4 text-white-50 fst-italic">"L'astronomie est l'école de la patience."</div>
 		</div>
 	</div>

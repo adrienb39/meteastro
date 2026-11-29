@@ -104,7 +104,7 @@ class ContenuController extends AbstractController
         $entity->setGalleryImages(implode(',', $this->uploads->uploadMultiple($_FILES['gallery_files'] ?? [], 'gal_')) ?: null);
         $entity->setMusicFile(implode(',', $this->uploads->uploadMultiple($_FILES['music_files'] ?? [], 'music_')) ?: null);
         $entity->setVerified('n');
-        $entity->setUserId($this->currentUserId());
+        $entity->setUser($this->em->getReference(\App\Entity\User::class, $this->currentUserId()));
 
         $this->em->persist($entity);
         $this->em->flush();

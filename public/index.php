@@ -1,58 +1,126 @@
 <?php
 
-use Doctrine\ORM\EntityManager;
+declare(strict_types=1);
 
-// Définir le chemin absolu vers le dossier 'ffct-challenge'
+use App\Container;
+use App\Controller\ErrorController;
+use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\EntityManagerInterface;
+
+// ---------------------------------------------------------------------------
+// Bootstrap
+// ---------------------------------------------------------------------------
+
 define('ROOT_PATH', realpath(__DIR__ . '/..'));
 
-// Inclure l'autoloader de Composer
 require_once ROOT_PATH . '/vendor/autoload.php';
+require_once ROOT_PATH . '/config/bootstrap.php'; // doit définir $entityManager
 
-// Inclure les fichiers de configuration
-require_once ROOT_PATH . '/config/bootstrap.php';
+/** @var EntityManager $entityManager */
+$routes = require ROOT_PATH . '/config/routes.php';
 
-// Récupérer les routes
-$routes = require_once ROOT_PATH . '/config/routes.php';
+// ---------------------------------------------------------------------------
+// Conteneur d'injection de dépendances
+// ---------------------------------------------------------------------------
 
-// Récupérer l'URL actuelle
-$uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$container = new Container();
+$container->set(Container::class, fn() => $container);
 
-// Vérifier si l'URL correspond à une route définie
-$routeFound = false;
+$container->set(EntityManagerInterface::class, fn() => $entityManager);
+$container->set(EntityManager::class, fn() => $entityManager);
+$container->set('$entityManager', fn() => $entityManager);
 
-foreach ($routes as $routePattern => $controllerAction) {
-    // Convertir les routes dynamiques (avec {id}, {url}) en expressions régulières
-    // Exemple: '/qrcodes/edit/{id}' -> '/qrcodes/edit/(\d+)' pour capturer l'ID
-    // Exemple: '/signup/{url}' -> '/signup/([a-zA-Z0-9-]+)' pour capturer l'URL
-    $regex = "#^" . str_replace(
-        ['{id}', '{idSection}', '{idContenuSection}', '{titre}', '{url}', '{qrCodeUrl}', '{validationId}', '{token}', '{numeroInscription}', '{page}', '{action}', '{slugRandonnee}'], 
-        ['(\d+)', '(\d+)', '(\d+)', '([a-zA-Z0-9-]+)', '([a-zA-Z0-9-]+)', '([a-zA-Z0-9-]+)', '(\d+)', '([a-zA-Z0-9\-]+)', '([_a-zA-Z0-9\-]+)', '([a-zA-Z0-9\-]+)', '([a-zA-Z0-9\-]+)', '([a-zA-Z0-9\-]+)'], 
-        $routePattern
-    ) . "$#";
+$container->value('$uploadDir',    ROOT_PATH . '/public/uploads');
+$container->value('$smtpHost',     getenv('SMTP_HOST') ?: 'smtp.gmail.com');
+$container->value('$smtpUsername', getenv('SMTP_USER') ?: '');
+$container->value('$smtpPassword', getenv('SMTP_PASS') ?: '');
 
-    // Vérifier si l'URL actuelle correspond à la route
-    if (preg_match($regex, $uri, $matches)) {
-        // Route correspondante trouvée, on récupère le contrôleur et l'action
-        list($controllerName, $action) = $controllerAction;
+// Services à paramètres scalaires : à adapter à leurs constructeurs réels.
+// $container->set(\App\Service\UploadManager::class,
+//     fn() => new \App\Service\UploadManager(ROOT_PATH . '/public/uploads'));
+// $container->set(\App\Service\ContenuMailer::class,
+//     fn() => new \App\Service\ContenuMailer(/* adresse de modération, config SMTP... */));
 
-        // Récupérer le paramètre capturé
-        // Le premier paramètre est l'ID ou l'URL capturé
-        $params = array_slice($matches, 1);
+// ---------------------------------------------------------------------------
+// Routage
+// ---------------------------------------------------------------------------
 
-        // Instancier le contrôleur et appeler l'action
-        $controllerClass = "App\\Controller\\{$controllerName}";
-        $controller = new $controllerClass($entityManager);
+/** Paramètres de route => motif regex capturant. */
+const ROUTE_PLACEHOLDERS = [
+    '{id}'                => '(\d+)',
+    '{idSection}'         => '(\d+)',
+    '{idContenuSection}'  => '(\d+)',
+    '{validationId}'      => '(\d+)',
+    '{titre}'             => '([a-zA-Z0-9-]+)',
+    '{url}'               => '([a-zA-Z0-9-]+)',
+    '{qrCodeUrl}'         => '([a-zA-Z0-9-]+)',
+    '{token}'             => '([a-zA-Z0-9\-]+)',
+    '{numeroInscription}' => '([_a-zA-Z0-9\-]+)',
+    '{page}'              => '([a-zA-Z0-9\-]+)',
+    '{action}'            => '([a-zA-Z0-9\-]+)',
+    '{slugRandonnee}'     => '([a-zA-Z0-9\-]+)',
+];
 
-        // Passer le paramètre (id ou url) à l'action
-        call_user_func_array([$controller, $action], $params);
-
-        $routeFound = true;
-        break;  // Sortir de la boucle dès qu'une route correspondante est trouvée
-    }
+/**
+ * Transforme '/qrcodes/edit/{id}' en '#^/qrcodes/edit/(\d+)$#'.
+ */
+function compileRoute(string $pattern): string
+{
+    return '#^' . strtr($pattern, ROUTE_PLACEHOLDERS) . '$#';
 }
 
-// Si aucune route ne correspond, afficher une erreur 404
-if (!$routeFound) {
-    $errorController = new \App\Controller\ErrorController($entityManager);
-    $errorController->error404();
+/**
+ * Cherche la route correspondant à l'URI.
+ *
+ * @return array{0: string, 1: string, 2: array<int, string>}|null
+ *         [classe du contrôleur, action, paramètres capturés]
+ */
+function matchRoute(array $routes, string $uri): ?array
+{
+    foreach ($routes as $pattern => [$controllerName, $action]) {
+        if (preg_match(compileRoute($pattern), $uri, $matches)) {
+            return ["App\\Controller\\{$controllerName}", $action, array_slice($matches, 1)];
+        }
+    }
+
+    return null;
+}
+
+// ---------------------------------------------------------------------------
+// Dispatch
+// ---------------------------------------------------------------------------
+
+$uri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+
+try {
+    $match = matchRoute($routes, $uri);
+
+    if ($match === null) {
+        $container->get(ErrorController::class)->error404();
+        exit;
+    }
+
+    [$controllerClass, $action, $params] = $match;
+
+    $controller = $container->get($controllerClass);
+
+    if (!is_callable([$controller, $action])) {
+        throw new \BadMethodCallException("Action introuvable : {$controllerClass}::{$action}()");
+    }
+
+    $controller->$action(...$params);
+} catch (\Throwable $e) {
+    error_log(sprintf(
+        "[%s] %s dans %s:%d\n%s",
+        get_class($e),
+        $e->getMessage(),
+        $e->getFile(),
+        $e->getLine(),
+        $e->getTraceAsString()
+    ));
+
+    if (!headers_sent()) {
+        http_response_code(500);
+    }
+    echo 'Une erreur interne est survenue.';
 }

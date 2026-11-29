@@ -24,11 +24,8 @@
     --transition-smooth: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
-body {
-    background-color: #020617;
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
+body.astro-body {
+    display: block !important;
 }
 
 body.panel-active,
