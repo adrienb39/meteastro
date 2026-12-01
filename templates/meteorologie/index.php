@@ -1,6 +1,10 @@
 <?php
 $posts = $posts ?? [];
-$escape = static fn($value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+$escape = static fn($value): string => htmlspecialchars(
+    html_entity_decode((string) $value, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+    ENT_QUOTES | ENT_SUBSTITUTE,
+    'UTF-8'
+);
 ?>
 <link
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&family=JetBrains+Mono&display=swap"

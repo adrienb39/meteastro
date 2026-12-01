@@ -70,13 +70,34 @@ class UploadManager
      */
     public function uploadMultiple(array $filesArray, string $prefix = ''): array
     {
+        return $this->storeMultiple($filesArray, self::IMAGE_TYPES + self::AUDIO_TYPES, $prefix);
+    }
+
+    /** Upload de plusieurs images pour une galerie. */
+    public function uploadMultipleImages(array $filesArray, string $prefix = ''): array
+    {
+        return $this->storeMultiple($filesArray, self::IMAGE_TYPES, $prefix);
+    }
+
+    /** Upload de plusieurs fichiers audio. */
+    public function uploadMultipleAudio(array $filesArray, string $prefix = ''): array
+    {
+        return $this->storeMultiple($filesArray, self::AUDIO_TYPES, $prefix);
+    }
+
+    /**
+     * @param array<string, string[]> $allowed extension => types MIME acceptés
+     * @return string[] noms de fichiers stockés avec succès
+     */
+    private function storeMultiple(array $filesArray, array $allowed, string $prefix): array
+    {
         if (!isset($filesArray['name'])) {
             return [];
         }
 
         // Champ sans « [] » : $_FILES a la forme d'un fichier unique
         if (!is_array($filesArray['name'])) {
-            $one = $this->store($filesArray, self::IMAGE_TYPES + self::AUDIO_TYPES, $prefix);
+            $one = $this->store($filesArray, $allowed, $prefix);
             return $one !== null ? [$one] : [];
         }
 
@@ -89,7 +110,7 @@ class UploadManager
                 'size'     => $filesArray['size'][$key] ?? 0,
             ];
 
-            $name = $this->store($file, self::IMAGE_TYPES + self::AUDIO_TYPES, $prefix);
+            $name = $this->store($file, $allowed, $prefix);
             if ($name !== null) {
                 $stored[] = $name;
             }

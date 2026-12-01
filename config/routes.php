@@ -17,6 +17,9 @@ return [
     '/newsletter/welcome-newsletter' => ['NewsletterController', 'welcome'],
     '/user/update-profile' => ['UserController', 'updateProfile'],
     '/user/update-newsletter' => ['UserController', 'updateNewsletter'],
-    '/cron/check-newsletter' => ['NewsletterCronController', 'checkNewsletter'],
+    '/api/version' => ['VersionController', 'show'],
     '/contenu' => ['ContenuController', 'index'],
+    '/contenu/creer/{type}' => ['ContenuController', 'create'],
+    '/contenu/modifier' => ['ContenuController', 'edit'],
+    '/contenu/parametres' => ['ContenuController', 'updateSettings'],
 ];

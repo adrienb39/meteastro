@@ -4,7 +4,12 @@ $hasFilename = $currentItem && trim((string) $currentItem->getFilename()) !== ''
 $imgPath = $hasFilename ? '/uploads/' . htmlspecialchars($currentItem->getFilename()) : '';
 
 $isMusicChecked = $currentItem && (int) $currentItem->getEnableMusic() === 1;
-$musicFileRaw = ($currentItem && trim((string) $currentItem->getMusicFile()) !== '0') ? trim((string) $currentItem->getMusicFile()) : '';
+$musicFiles = $currentItem
+    ? array_filter(
+        array_map('trim', explode(',', (string) $currentItem->getMusicFile())),
+        static fn(string $file): bool => $file !== '' && $file !== '0'
+    )
+    : [];
 ?>
 <div class="panel-overlay" id="settings-overlay"></div>
 
@@ -19,11 +24,11 @@ $musicFileRaw = ($currentItem && trim((string) $currentItem->getMusicFile()) !==
 				<i class="fa-solid fa-gear me-2" style="color: var(--color-neon);"></i>Paramètres
 			</h2>
 		</div>
-		<a href="?" class="close-btn" aria-label="Fermer"></a>
+		<a href="/contenu" class="close-btn" aria-label="Fermer"></a>
 	</div>
 
 	<div class="panel-content">
-		<form id="form-page-settings" method="POST" action="contenu/parametres?id=<?= (int) ($currentItem->getId() ?? 0) ?>"
+		<form id="form-page-settings" method="POST" action="/contenu/parametres"
 			  enctype="multipart/form-data" class="panel-grid">
 
 			<input type="hidden" name="action_update_hud" value="1">
@@ -41,7 +46,7 @@ $musicFileRaw = ($currentItem && trim((string) $currentItem->getMusicFile()) !==
 
 				<div class="data-card mission-briefing mb-3">
 					<span class="card-label">ÉLÉMENT SÉLECTIONNÉ</span>
-					<div class="card-value"><?= htmlspecialchars($currentItem->getTitleContenu() ?? 'Chargement...') ?></div>
+					<div class="card-value"><?= htmlspecialchars(html_entity_decode($currentItem->getTitleContenu() ?? 'Chargement...', ENT_QUOTES | ENT_HTML5, 'UTF-8'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></div>
 				</div>
 
 				<?php if ($itemType === 'astronomie'): ?>
@@ -95,11 +100,13 @@ $musicFileRaw = ($currentItem && trim((string) $currentItem->getMusicFile()) !==
 						</div>
 					</div>
 
-					<?php if ($isMusicChecked && !empty($musicFileRaw)): ?>
+					<?php if ($isMusicChecked && $musicFiles !== []): ?>
 						<div class="hud-audio-container" id="container-prev-music-settings">
 							<div class="mt-2 p-2 rounded-2" style="background: rgba(0, 0, 0, 0.2); border: 1px solid rgba(255, 255, 255, 0.05);">
 								<span class="card-label" style="font-size: 0.65rem; color: var(--color-text-muted); display: block; letter-spacing: 1px;">// AUDIO_PREVIEW_PLAYER</span>
-								<audio controls class="w-100 mt-2" src="/uploads/<?= htmlspecialchars($musicFileRaw) ?>"></audio>
+								<?php foreach ($musicFiles as $musicFile): ?>
+									<audio controls class="w-100 mt-2" src="/uploads/<?= rawurlencode($musicFile) ?>"></audio>
+								<?php endforeach; ?>
 							</div>
 						</div>
 					<?php endif; ?>

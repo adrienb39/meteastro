@@ -1,11 +1,12 @@
 <?php
-return [
-    'siteVersion' => '3.0.0',
-    'appBuild'    => 0,
-    'updated' => [
-        'day'   => 'Vendredi',
-        'num'   => 21,
-        'month' => 'Août',
-        'year'  => 2026,
-    ],
-];
+return array (
+  'siteVersion' => '3.0.0',
+  'appBuild' => 1,
+  'updated' => 
+  array (
+    'day' => 'Mardi',
+    'num' => 1,
+    'month' => 'Décembre',
+    'year' => 2026,
+  ),
+);

@@ -20,7 +20,7 @@ trait AuthAwareTrait
     {
         $this->ensureSession();
         if (empty($_SESSION['user_id'])) {
-            $this->redirect('connexion/login.php');
+            $this->redirect('/connexion/login');
         }
     }
 

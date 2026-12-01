@@ -13,6 +13,7 @@
  * lui-même inclus dans templates/base.php (qui fournit <head>/<body>/nav).
  * Il n'y a donc plus ni <!DOCTYPE>, ni <head>, ni <body> ici.
  */
+$e = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 ?>
 <link href="https://cdn.jsdelivr.net/npm/summernote@0.8.18/dist/summernote-lite.min.css" rel="stylesheet">
 <link rel="stylesheet" href="/assets/css/contenu.css">
@@ -22,11 +23,10 @@
 		<div class="col-lg-7">
 			<div class="glass-container">
 
-				<?php foreach ($flashes['error'] ?? [] as $err): ?>
-					<div class="alert alert-danger"><?= htmlspecialchars($err) ?></div>
-				<?php endforeach; ?>
-				<?php foreach ($flashes['success'] ?? [] as $ok): ?>
-					<div class="alert alert-success"><?= htmlspecialchars($ok) ?></div>
+				<?php foreach (['error' => 'danger', 'success' => 'success'] as $type => $class): ?>
+					<?php foreach ($flashes[$type] ?? [] as $message): ?>
+						<div class="alert alert-<?= $class ?>" role="alert"><?= $e((string) $message) ?></div>
+					<?php endforeach; ?>
 				<?php endforeach; ?>
 
 				<header class="mb-4">
@@ -37,7 +37,7 @@
 				</header>
 
 				<div class="content-form">
-					<button class="btn-combined" id="popup_open">
+					<button type="button" class="btn-combined" id="popup_open" aria-haspopup="dialog" aria-controls="popup_overlay">
 						<div class="btn-content">
 							<i class="fas fa-plus-circle"></i>
 							<span>NOUVELLE PUBLICATION</span>
@@ -48,7 +48,7 @@
 				<?php include __DIR__ . '/_publications_list.php'; ?>
 
 				<div class="mt-4 pt-3 border-top border-secondary border-opacity-25">
-					<a href="index.php" class="text-decoration-none text-info small">
+					<a href="/" class="text-decoration-none text-info small">
 						<i class="fa-solid fa-arrow-left me-2"></i> Retour au tableau de bord
 					</a>
 				</div>
@@ -64,7 +64,9 @@
 
 <?php include __DIR__ . '/_popup_create.php'; ?>
 <?php include __DIR__ . '/_edit_overlay.php'; ?>
-<?php include __DIR__ . '/_settings_panel.php'; ?>
+<?php if ($currentItem !== null): ?>
+	<?php include __DIR__ . '/_settings_panel.php'; ?>
+<?php endif; ?>
 
 <script src="https://cdn.jsdelivr.net/npm/summernote@0.8.18/dist/summernote-lite.min.js"></script>
 <script src="/assets/js/contenu.js"></script>

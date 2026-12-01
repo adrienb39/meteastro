@@ -1,18 +1,18 @@
 <?php
-// Charge version.php depuis le répertoire racine du serveur web
-$version = require $_SERVER['DOCUMENT_ROOT'] . '/version.php';
+// Source unique pour la version affichée et le cache du service worker.
+$version = require __DIR__ . '/../public/version.php';
 
-$siteVersion  = $version['siteVersion'] ?? '1.0.0';
-$appBuild     = $version['appBuild'] ?? '0';
-$appVersion   = $siteVersion . '.' . $appBuild;
+$siteVersion  = $version['siteVersion'];
+$appBuild     = $version['appBuild'];
 
-$updated      = $version['updated'] ?? [];
-$day          = $updated['day'] ?? '';
-$num          = $updated['num'] ?? '';
-$month        = $updated['month'] ?? '';
-$year         = $updated['year'] ?? '';
-
-$dateAffichee = trim("{$day} {$num} {$month} {$year}");
+$updated      = $version['updated'];
+$dateAffichee = sprintf(
+    '%s %s %s %s',
+    $updated['day'],
+    $updated['num'],
+    $updated['month'],
+    $updated['year']
+);
 ?>
 <!DOCTYPE html>
 <?php if (empty($hideSiteHeader)): ?>
@@ -29,9 +29,6 @@ $dateAffichee = trim("{$day} {$num} {$month} {$year}");
     <title>Meteastro | Astronomie & Météorologie</title>
 
     <link rel="icon" type="image/png" href="/assets/images/logo.png">
-
-    <link rel="manifest" href="/manifest.json">
-    <meta name="theme-color" content="#007bff">
 
     <!-- <link rel="stylesheet" href="/assets/css/divers.css"> -->
 
@@ -660,35 +657,6 @@ $dateAffichee = trim("{$day} {$num} {$month} {$year}");
             }
 
             /* ==========================================================================
-           7. BOUTON D'INSTALLATION
-           ========================================================================== */
-            .pwa-btn-install {
-                display: none;
-                width: 100%;
-                padding: 15px;
-                font-size: 15px;
-                border-radius: 16px;
-                background: linear-gradient(135deg, var(--pwa-text-active), var(--pwa-accent-2));
-                color: #fff;
-                font-weight: 700;
-                border: none;
-                cursor: pointer;
-                align-items: center;
-                justify-content: center;
-                gap: 8px;
-                box-shadow: 0 6px 18px color-mix(in srgb, var(--pwa-text-active) 35%, transparent);
-                transition: transform 0.15s ease, box-shadow 0.25s ease;
-            }
-
-            .pwa-btn-install:hover {
-                box-shadow: 0 8px 22px color-mix(in srgb, var(--pwa-text-active) 45%, transparent);
-            }
-
-            .pwa-btn-install:active {
-                transform: scale(0.97);
-            }
-
-            /* ==========================================================================
            8. AFFICHAGE MODE APPLI INSTALLÉE
            ========================================================================== */
             .pwa-dashboard-view {
@@ -778,18 +746,6 @@ $dateAffichee = trim("{$day} {$num} {$month} {$year}");
                 letter-spacing: -0.5px;
                 color: var(--text-main);
                 transition: color 0.25s ease;
-            }
-
-            .header-install-btn {
-                width: auto;
-                padding: 8px 14px;
-                font-size: 13px;
-                border-radius: 12px;
-                background-color: var(--text-active);
-                color: white;
-                border: none;
-                cursor: pointer;
-                transition: background-color 0.25s ease;
             }
 
             /* ==========================================================================
@@ -1815,18 +1771,6 @@ $dateAffichee = trim("{$day} {$num} {$month} {$year}");
                 transition: color 0.25s ease;
             }
 
-            .header-install-btn {
-                width: auto;
-                padding: 8px 14px;
-                font-size: 13px;
-                border-radius: 12px;
-                background-color: var(--text-active);
-                color: white;
-                border: none;
-                cursor: pointer;
-                transition: background-color 0.25s ease;
-            }
-
             /* ==========================================================================
            3. GESTION PAR DÉFAUT (NAVIGATEURS WEB CLASSIQUES)
            ========================================================================== */
@@ -2629,20 +2573,6 @@ $dateAffichee = trim("{$day} {$num} {$month} {$year}");
     class="astro-body <?= !empty($hideSiteHeader) ? 'login-page  ' : '' ?> <?php echo $bodyClass; ?> <?= $isAurora ? 'aurora-theme' : ($isMatrixGrid ? 'matrix-theme' : ($isStarfield ? 'starfield-theme' : ($isDeepSpace ? 'deep-space-theme' : ($isSupernova ? 'supernova-theme' : ($isBlueprint ? 'blueprint-theme' : ''))))) ?>">
 
     <?php if (empty($hideSiteHeader)): ?>
-        <div id="notification-onboarding"
-            style="display: none; position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); width: 90%; max-width: 400px; background: #fff; box-shadow: 0 4px 20px rgba(0,0,0,0.15); padding: 20px; border-radius: 12px; z-index: 999999; font-family: sans-serif;">
-            <h3 style="margin-top: 0; color: #333;">Activer les notifications ? 🚀</h3>
-            <p style="color: #666; font-size: 14px;">Restez informé en temps réel des nouveautés en astronomie et
-                météorologie directement sur votre appareil.</p>
-            <div style="text-align: right; margin-top: 15px;">
-                <button id="btn-refuse-notif"
-                    style="background: none; border: none; color: #999; margin-right: 15px; cursor: pointer; font-weight: bold;">Plus
-                    tard</button>
-                <button id="btn-accept-notif"
-                    style="background: #007bff; border: none; color: #fff; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: bold;">Autoriser</button>
-            </div>
-        </div>
-
         <div id="star-field"></div>
         <div class="sun"></div>
         <div class="lens-flare"></div>
@@ -2911,17 +2841,21 @@ $dateAffichee = trim("{$day} {$num} {$month} {$year}");
                                 <div
                                     class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary d-flex justify-content-between align-items-center">
                                     <div>
-                                        <span class="text-white-50 small d-block">VERSION INSTALLÉE</span>
+                                        <span class="text-white-50 small d-block">VERSION DU SITE</span>
                                         <span id="currentVersionDisplay"
-                                            class="text-white fw-bold">v<?= htmlspecialchars($siteVersion ?? '1.0.0') ?></span>
+                                            class="text-white fw-bold"
+                                            data-site-version="<?= htmlspecialchars($siteVersion, ENT_QUOTES, 'UTF-8') ?>"
+                                            data-app-build="<?= (int) $appBuild ?>">v<?= htmlspecialchars($siteVersion, ENT_QUOTES, 'UTF-8') ?> (build <?= (int) $appBuild ?>)</span>
                                     </div>
-                                    <div id="versionStatusBadge">
-                                        <span class="badge bg-secondary">Vérification en cours...</span>
+                                    <div class="text-end">
+                                        <div id="versionStatusBadge" role="status" aria-live="polite">
+                                            <span class="badge bg-secondary">Vérification en cours...</span>
+                                        </div>
+                                        <button type="button" id="versionCheckAction" class="btn btn-sm btn-link text-info p-0 mt-2" hidden>
+                                            Réessayer
+                                        </button>
                                     </div>
                                 </div>
-
-                                <input type="hidden" id="clientVersionInput"
-                                    value="<?= htmlspecialchars($siteVersion ?? '1.0.0') ?>">
 
                             </div>
                         </div>
@@ -2986,69 +2920,8 @@ $dateAffichee = trim("{$day} {$num} {$month} {$year}");
                     </ul>
                 </div>
 
-                <button class="pwa-fab-trigger pwa-browser-view" id="pwa-action-open" title="Installer l'application">
-                    <svg viewBox="0 0 24 24">
-                        <path d="M5 20h14v-2H5v2zm7-2l5-5h-4V4h-2v7H7l5 5z" />
-                    </svg>
-                </button>
             </div>
         </nav>
-
-        <div class="pwa-modal-overlay pwa-browser-view" id="pwa-component-modal">
-            <main class="pwa-modal-container">
-                <div class="pwa-card">
-                    <button class="pwa-btn-close" id="pwa-action-close" aria-label="Fermer">
-                        <svg viewBox="0 0 24 24" width="16" height="16">
-                            <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
-                                fill="none" />
-                        </svg>
-                    </button>
-
-                    <div class="pwa-logo-wrap">
-                        <div class="pwa-logo"><img src="/assets/images/logo.png" alt="Logo"></div>
-                    </div>
-
-                    <h2 class="pwa-rainbow-title">Installer Meteastro</h2>
-
-                    <p class="pwa-subtitle">
-                        Ajoutez l'application à votre écran d'accueil pour profiter d'une expérience plein écran fluide.
-                    </p>
-
-                    <div class="pwa-badge-status" id="pwa-text-status">
-                        <span class="pwa-badge-dot"></span>
-                        Analyse du système...
-                    </div>
-
-                    <div id="pwa-guide-ios" class="pwa-guide" style="display: none;">
-                        <ol class="pwa-list-instructions">
-                            <li><span class="pwa-step-num">1</span>Ouvrez le menu de partage de Safari <span
-                                    class="pwa-inline-icon">⎋</span></li>
-                            <li><span class="pwa-step-num">2</span>Faites défiler et sélectionnez <strong>Sur l'écran
-                                    d'accueil</strong>
-                            </li>
-                            <li><span class="pwa-step-num">3</span>Validez en cliquant sur <strong>Ajouter</strong></li>
-                        </ol>
-                    </div>
-
-                    <div id="pwa-guide-generic" class="pwa-guide" style="display: none;">
-                        <ol class="pwa-list-instructions" id="pwa-text-instructions">
-                            <li><span class="pwa-step-num">1</span>Ouvrez les options de votre navigateur <span
-                                    class="pwa-inline-icon">⋮</span></li>
-                            <li><span class="pwa-step-num">2</span>Choisissez <strong>Installer l'application</strong> ou
-                                <i>Ajouter à
-                                    l'écran d'accueil</i>
-                            </li>
-                        </ol>
-                        <button id="pwa-action-install" class="pwa-btn-install">
-                            <span>Installer maintenant</span>
-                            <svg viewBox="0 0 24 24" width="18" height="18">
-                                <path d="M5 20h14v-2H5v2zm7-2l5-5h-4V4h-2v7H7l5 5z" />
-                            </svg>
-                        </button>
-                    </div>
-                </div>
-            </main>
-        </div>
 
         <main class="container my-5">
         </main>
@@ -3231,17 +3104,11 @@ $dateAffichee = trim("{$day} {$num} {$month} {$year}");
                         </p>
                     </div>
 
-                    <?php
-                    $version = require 'version.php';
-                    $siteVersion = $version['siteVersion'];
-                    $appVersion = $siteVersion . '.' . $version['appBuild'];
-                    $updated = $version['updated'];
-                    $dateAffichee = "{$updated['day']} {$updated['num']} {$updated['month']} {$updated['year']}";
-                    ?>
                     <div class="col-md-4 text-center">
                         <div class="stats-card p-3 rounded-4">
                             <p class="small text-muted mb-2">
-                                <i class='bx bx-history me-1'></i> Version <?= $siteVersion ?> (<?= $dateAffichee ?>)<br>
+                                <i class='bx bx-history me-1'></i> Version <?= htmlspecialchars($siteVersion, ENT_QUOTES, 'UTF-8') ?> (build <?= (int) $appBuild ?>)<br>
+                                <i class='bx bx-calendar me-1'></i> Mise à jour : <?= htmlspecialchars($dateAffichee, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?><br>
                                 <i class='bx bx-calendar me-1'></i> Lancé le 8 Avril 2022
                             </p>
                             <div class="visitor-counter py-1 px-3 bg-primary bg-opacity-10 rounded-pill d-inline-block">
@@ -3323,24 +3190,8 @@ $dateAffichee = trim("{$day} {$num} {$month} {$year}");
                         <div class="pwa-info-card">
                             <div class="pwa-card-icon"><i class="fa-solid fa-code-branch"></i></div>
                             <div class="pwa-card-meta">
-                                <span class="pwa-meta-label">Version App</span>
-                                <span class="pwa-meta-value" id="pwa-version">Chargement...</span>
-                            </div>
-                        </div>
-
-                        <div class="pwa-info-card">
-                            <div class="pwa-card-icon"><i class="fa-solid fa-server"></i></div>
-                            <div class="pwa-card-meta">
-                                <span class="pwa-meta-label">Service Worker</span>
-                                <span class="pwa-meta-value" id="pwa-sw">Vérification...</span>
-                            </div>
-                        </div>
-
-                        <div class="pwa-info-card">
-                            <div class="pwa-card-icon"><i class="fa-solid fa-database"></i></div>
-                            <div class="pwa-card-meta">
-                                <span class="pwa-meta-label">Stockage Cache</span>
-                                <span class="pwa-meta-value" id="pwa-cache">Calcul...</span>
+                                <span class="pwa-meta-label">Version du site</span>
+                                <span class="pwa-meta-value" id="site-version">v<?= htmlspecialchars($siteVersion, ENT_QUOTES, 'UTF-8') ?> (build <?= (int) $appBuild ?>)</span>
                             </div>
                         </div>
 
@@ -3364,7 +3215,7 @@ $dateAffichee = trim("{$day} {$num} {$month} {$year}");
                             <div class="pwa-card-icon"><i class="fa-solid fa-mobile-screen-button"></i></div>
                             <div class="pwa-card-meta">
                                 <span class="pwa-meta-label">Environnement</span>
-                                <span class="pwa-meta-value">Cockpit App</span>
+                                <span class="pwa-meta-value">Navigateur web</span>
                             </div>
                         </div>
                     </div>
@@ -3533,7 +3384,6 @@ $dateAffichee = trim("{$day} {$num} {$month} {$year}");
         <?php if (!empty($hideSiteHeader)): ?>
             <script src="/assets/js/login.js"></script>
         <?php endif; ?>
-        <script src="/assets/js/main.js"></script>
         <script src="/assets/js/menu.js"></script>
         <script src="/assets/js/meteorologie.js"></script>
         <script src="/assets/js/popup.js"></script>
@@ -3558,7 +3408,7 @@ $dateAffichee = trim("{$day} {$num} {$month} {$year}");
 
                 function updateTrackInfo(source) {
                     if (!titleDisplay) return;
-                    const fileName = source.split('/').pop().replace(/_/g, ' ').replace('.mp3', '');
+                    const fileName = source.split('/').pop().replace(/_/g, ' ').replace(/\.(mp3|ogg|wav|m4a|aac|flac)$/i, '');
                     if (source.includes('Expedition')) {
                         titleDisplay.innerHTML = "<strong>Expedition</strong> by Alex-Productions";
                     } else {
@@ -3625,51 +3475,6 @@ $dateAffichee = trim("{$day} {$num} {$month} {$year}");
                     e.stopPropagation();
                     infoSlide.classList.toggle('open');
                 });
-            });
-        </script>
-        <script>
-            document.addEventListener('DOMContentLoaded', () => {
-                // 1. Gestion de la version de l'application
-                const appVersion = "<?= $appVersion ?>"; // Calqué sur le CACHE_NAME du SW
-                const versionField = document.getElementById('pwa-version');
-                if (versionField) {
-                    versionField.textContent = `v${appVersion}`;
-                }
-
-                // 2. Détection de l'état du Service Worker de la PWA
-                const swField = document.getElementById('pwa-sw');
-                if ('serviceWorker' in navigator) {
-                    navigator.serviceWorker.ready.then((registration) => {
-                        if (swField) {
-                            if (registration.active) {
-                                swField.textContent = "Actif";
-                                swField.style.color = "#198754"; // Vert de confirmation système Android
-                            } else {
-                                swField.textContent = "En attente";
-                            }
-                        }
-                    }).catch(() => {
-                        if (swField) swField.textContent = "Erreur SW";
-                    });
-                } else {
-                    if (swField) swField.textContent = "Indisponible";
-                }
-
-                // 3. Calcul de l'espace de stockage alloué au cache de l'application
-                const cacheField = document.getElementById('pwa-cache');
-                if ('storage' in navigator && 'estimate' in navigator.storage) {
-                    navigator.storage.estimate().then((estimate) => {
-                        if (cacheField) {
-                            // Conversion précise en Mégaoctets (Mo)
-                            const usedSize = (estimate.usage / (1024 * 1024)).toFixed(2);
-                            cacheField.textContent = `${usedSize} Mo`;
-                        }
-                    }).catch(() => {
-                        if (cacheField) cacheField.textContent = "Erreur";
-                    });
-                } else {
-                    if (cacheField) cacheField.textContent = "Non géré";
-                }
             });
         </script>
         <script>
@@ -3823,121 +3628,6 @@ $dateAffichee = trim("{$day} {$num} {$month} {$year}");
             document.addEventListener('DOMContentLoaded', initSpaceAmbience);
         </script>
         <script>
-            (() => {
-                // 1. Configuration & Sélection des éléments du DOM
-                const DOM = {
-                    modal: document.getElementById('pwa-component-modal'),
-                    btnOpen: document.getElementById('pwa-action-open'),
-                    btnClose: document.getElementById('pwa-action-close'),
-                    btnInstall: document.getElementById('pwa-action-install'),
-                    txtStatus: document.getElementById('pwa-text-status'),
-                    guideIos: document.getElementById('pwa-guide-ios'),
-                    guideGeneric: document.getElementById('pwa-guide-generic'),
-                    txtInstructions: document.getElementById('pwa-text-instructions')
-                };
-
-                let pwaDeferredPrompt = null;
-                const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
-
-                // 2. Initialisation de l'affichage selon l'OS
-                const initPlatformUX = () => {
-                    if (isIOS) {
-                        DOM.txtStatus.textContent = "📱 Configuration : Apple iOS";
-                        DOM.guideIos.style.display = "block";
-                        DOM.guideGeneric.style.display = "none";
-                    } else {
-                        DOM.txtStatus.textContent = "🤖 Configuration : Android / Standard";
-                        DOM.guideIos.style.display = "none";
-                        DOM.guideGeneric.style.display = "block";
-                        if (DOM.btnInstall) DOM.btnInstall.style.display = 'none';
-                    }
-                };
-
-                // 3. Gestionnaires d'événements pour la Modale
-                const toggleModal = (isOpen) => {
-                    if (!DOM.modal) return;
-                    DOM.modal.classList.toggle('is-open', isOpen);
-                };
-
-                const initModalEvents = () => {
-                    if (!DOM.btnOpen || !DOM.btnClose) return;
-
-                    DOM.btnOpen.addEventListener('click', () => toggleModal(true));
-                    DOM.btnClose.addEventListener('click', () => toggleModal(false));
-                    DOM.modal.addEventListener('click', (e) => {
-                        if (e.target === DOM.modal) toggleModal(false);
-                    });
-                };
-
-                // 4. Gestion intelligente du défilement (Bouton discret au scroll)
-                const initScrollBehavior = () => {
-                    if (!DOM.btnOpen) return;
-
-                    let lastScrollTop = 0;
-                    window.addEventListener('scroll', () => {
-                        const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-
-                        // Si l'utilisateur descend de plus de 100px, le bouton s'estompe
-                        if (scrollTop > lastScrollTop && scrollTop > 100) {
-                            DOM.btnOpen.classList.add('pwa-discret');
-                        } else {
-                            DOM.btnOpen.classList.remove('pwa-discret');
-                        }
-                        lastScrollTop = scrollTop <= 0 ? 0 : scrollTop;
-                    }, { passive: true });
-                };
-
-                // 5. Logique PWA (Interception et Déclenchement de l'installation)
-                const initPwaEngine = () => {
-                    window.addEventListener('beforeinstallprompt', (e) => {
-                        e.preventDefault();
-                        pwaDeferredPrompt = e;
-
-                        // Si on n'est pas sur iOS, on propose le bouton natif à la place des étapes manuelles
-                        if (!isIOS && DOM.btnInstall && DOM.txtInstructions) {
-                            DOM.btnInstall.style.display = 'block';
-                            DOM.txtInstructions.style.display = 'none';
-                        }
-                    });
-
-                    if (DOM.btnInstall) {
-                        DOM.btnInstall.addEventListener('click', async () => {
-                            if (!pwaDeferredPrompt) return;
-
-                            await pwaDeferredPrompt.prompt();
-                            const { outcome } = await pwaDeferredPrompt.userChoice;
-
-                            if (outcome === 'accepted') {
-                                cleanUpPwaUX();
-                            }
-                            pwaDeferredPrompt = null;
-                        });
-                    }
-
-                    window.addEventListener('appinstalled', () => {
-                        cleanUpPwaUX();
-                    });
-                };
-
-                // Nettoyage de l'interface une fois installée
-                const cleanUpPwaUX = () => {
-                    pwaDeferredPrompt = null;
-                    toggleModal(false);
-                    if (DOM.btnOpen) DOM.btnOpen.style.display = 'none';
-                };
-
-                // Lancement global du script
-                const init = () => {
-                    initPlatformUX();
-                    initModalEvents();
-                    initScrollBehavior();
-                    initPwaEngine();
-                };
-
-                document.addEventListener('DOMContentLoaded', init);
-            })();
-        </script>
-        <script>
 document.addEventListener('DOMContentLoaded', () => {
   checkAppVersion();
 });
@@ -3945,14 +3635,15 @@ document.addEventListener('DOMContentLoaded', () => {
 async function checkAppVersion() {
   const badgeContainer = document.getElementById('versionStatusBadge');
   const versionDisplay = document.getElementById('currentVersionDisplay');
-  if (!badgeContainer) return;
-
-  // Version locale issue de version.php
-  const latestVersionInput = document.getElementById('clientVersionInput');
-  const latestVersion = latestVersionInput?.value?.trim() || '1.0.0';
+  const actionButton = document.getElementById('versionCheckAction');
+  if (!badgeContainer || !versionDisplay) return;
 
   try {
-    const response = await fetch('/cron/check-newsletter', {
+    renderBadge(badgeContainer, 'bg-secondary', 'fa-spinner fa-spin', 'Vérification en cours...');
+    if (actionButton) actionButton.hidden = true;
+
+    const response = await fetch('/api/version', {
+      cache: 'no-store',
       headers: { 'Accept': 'application/json' }
     });
 
@@ -3961,60 +3652,68 @@ async function checkAppVersion() {
     }
 
     const data = await response.json();
-    
-    // Récupération de la version renvoyée par le contrôleur
-    const currentVersion = data?.version?.trim() || latestVersion;
-
-    // --- Affichage de currentVersion dans le HTML ---
-    if (versionDisplay) {
-      versionDisplay.textContent = `v${currentVersion}`;
+    if (
+      data?.status !== 'success'
+      || typeof data.siteVersion !== 'string'
+      || !/^\d+\.\d+\.\d+$/.test(data.siteVersion)
+      || !Number.isInteger(data.appBuild)
+      || data.appBuild < 0
+    ) {
+      throw new Error('Réponse de version invalide.');
     }
 
-    // Comparaison et affichage du badge
-    if (isVersionOutdated(currentVersion, latestVersion)) {
-      renderBadge(
-        badgeContainer, 
-        'bg-warning text-dark', 
-        'fa-triangle-exclamation', 
-        `Mise à jour v${latestVersion} disponible`
-      );
+    const installedVersion = versionDisplay.dataset.siteVersion;
+    const installedBuild = Number(versionDisplay.dataset.appBuild);
+    const comparison = compareVersions(
+      data.siteVersion,
+      data.appBuild,
+      installedVersion,
+      installedBuild
+    );
+
+    if (comparison > 0) {
+      renderBadge(badgeContainer, 'bg-warning text-dark', 'fa-arrow-up', `Mise à jour disponible : v${data.siteVersion} (build ${data.appBuild})`);
+      if (actionButton) {
+        actionButton.textContent = 'Recharger la page';
+        actionButton.hidden = false;
+        actionButton.onclick = () => window.location.reload();
+      }
+    } else if (comparison === 0) {
+      renderBadge(badgeContainer, 'bg-success', 'fa-check', 'À jour');
     } else {
-      renderBadge(
-        badgeContainer, 
-        'bg-success', 
-        'fa-check', 
-        'À jour'
-      );
+      renderBadge(badgeContainer, 'bg-danger', 'fa-triangle-exclamation', 'La version de cette page est plus récente que celle du serveur.');
     }
   } catch (error) {
     console.error('Erreur lors de la vérification de version :', error);
-    renderBadge(badgeContainer, 'bg-secondary', 'fa-circle-question', 'Inconnu');
+    renderBadge(badgeContainer, 'bg-secondary', 'fa-circle-question', 'Version non vérifiée');
+    if (actionButton) {
+      actionButton.textContent = 'Réessayer';
+      actionButton.hidden = false;
+      actionButton.onclick = checkAppVersion;
+    }
   }
 }
 
 function renderBadge(container, bgClass, iconClass, text) {
-  container.innerHTML = `
-    <span class="badge ${bgClass}">
-      <i class="fa-solid ${iconClass} me-1"></i> ${text}
-    </span>`;
+  const badge = document.createElement('span');
+  badge.className = `badge ${bgClass}`;
+  const icon = document.createElement('i');
+  icon.className = `fa-solid ${iconClass} me-1`;
+  badge.append(icon, document.createTextNode(text));
+  container.replaceChildren(badge);
 }
 
-function isVersionOutdated(current, latest) {
-  const parseVersion = (v) => v.toString().replace(/^v/, '').split('.').map(num => parseInt(num, 10) || 0);
-  
-  const currentParts = parseVersion(current);
-  const latestParts = parseVersion(latest);
-  const maxLength = Math.max(currentParts.length, latestParts.length);
+function compareVersions(remoteVersion, remoteBuild, localVersion, localBuild) {
+  const remoteParts = remoteVersion.split('.').map(Number);
+  const localParts = localVersion.split('.').map(Number);
+  const partCount = Math.max(remoteParts.length, localParts.length);
 
-  for (let i = 0; i < maxLength; i++) {
-    const c = currentParts[i] || 0;
-    const l = latestParts[i] || 0;
-
-    if (l > c) return true;
-    if (l < c) return false;
+  for (let index = 0; index < partCount; index++) {
+    const difference = (remoteParts[index] || 0) - (localParts[index] || 0);
+    if (difference !== 0) return Math.sign(difference);
   }
 
-  return false;
+  return Math.sign(remoteBuild - localBuild);
 }
 </script>
     <?php endif; ?>

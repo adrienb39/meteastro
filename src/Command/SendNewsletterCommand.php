@@ -2,7 +2,6 @@
 
 namespace App\Command;
 
-use App\Controller\NewsletterCronController;
 use App\Service\NewsletterMailerService;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -31,19 +30,18 @@ class SendNewsletterCommand extends Command
         $this
             ->setName('app:send-newsletter')
             ->setDescription('Envoie la newsletter pour la version du site.')
-            ->addArgument('version', InputArgument::OPTIONAL, 'La version à diffuser', NewsletterCronController::LATEST_VERSION);
+            ->addArgument('version', InputArgument::OPTIONAL, 'La version à diffuser (par défaut : version actuelle)');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
         
-        /** @var string $latestVersion */
-        $latestVersion = $input->getArgument('version') ?? NewsletterCronController::LATEST_VERSION;
-
-        $io->title("Exécution du cron newsletter — Version $latestVersion");
-
         try {
+            /** @var string $latestVersion */
+            $latestVersion = $input->getArgument('version') ?? $this->getCurrentVersion();
+            $io->title("Exécution du cron newsletter — Version $latestVersion");
+
             $stats = $this->newsletterService->sendReleaseNewsletter($latestVersion);
 
             if ($stats['sent_count'] > 0) {
@@ -63,5 +61,21 @@ class SendNewsletterCommand extends Command
             $io->error("Erreur fatale : " . $e->getMessage());
             return Command::FAILURE;
         }
+    }
+
+    private function getCurrentVersion(): string
+    {
+        $version = require dirname(__DIR__, 2) . '/public/version.php';
+
+        if (
+            !is_array($version)
+            || !isset($version['siteVersion'])
+            || !is_string($version['siteVersion'])
+            || !preg_match('/^\d+\.\d+\.\d+$/D', $version['siteVersion'])
+        ) {
+            throw new \UnexpectedValueException('La source centrale de version est invalide.');
+        }
+
+        return $version['siteVersion'];
     }
 }

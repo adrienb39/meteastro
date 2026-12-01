@@ -1,5 +1,10 @@
 <?php
 /** @var array $catsAstro @var array $catsMeteo */
+$e = static fn(string $value): string => htmlspecialchars(
+	html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+	ENT_QUOTES | ENT_SUBSTITUTE,
+	'UTF-8'
+);
 ?>
 <div id="popup_overlay" class="modal-overlay">
 	<div id="popup_box" class="modal-content-wrapper">
@@ -52,26 +57,26 @@
 			<?php foreach ($sections as $key => $s): ?>
 				<div class="form-section form-<?= $key ?>">
 					<h3 class="modal-title"><?= $s['title'] ?></h3>
-					<form action="contenu/creer/<?= $s['table'] ?>" method="post" enctype="multipart/form-data" class="js-create-form">
+					<form action="/contenu/creer/<?= htmlspecialchars($s['table'], ENT_QUOTES, 'UTF-8') ?>" method="post" enctype="multipart/form-data" class="js-create-form">
 						<div class="image-upload-grid">
 							<div class="input-group-custom">
 								<label class="label-glass">Image de couverture (Principale)</label>
-								<input type="file" name="uploadfile" class="input-glass" required>
+								<input type="file" name="uploadfile" class="input-glass" accept="image/jpeg,image/png,image/gif,image/webp" required>
 							</div>
 							<div class="input-group-custom">
-								<label class="label-glass">Image de fond (PNG/GIF)</label>
-								<input type="file" name="background_img" class="input-glass">
+								<label class="label-glass">Image de fond (JPG, PNG, GIF ou WebP)</label>
+								<input type="file" name="background_img" class="input-glass" accept="image/jpeg,image/png,image/gif,image/webp">
 							</div>
 						</div>
 
 						<div class="input-group-custom">
 							<label class="label-glass">Galerie photos (Ajouter plusieurs images)</label>
-							<input type="file" name="gallery_files[]" class="input-glass" accept="image/*" multiple>
+							<input type="file" name="gallery_files[]" class="input-glass" accept="image/jpeg,image/png,image/gif,image/webp" multiple>
 						</div>
 
 						<div class="input-group-custom">
-							<label class="label-glass">Ajouter une ou plusieurs musiques (MP3/WAV)</label>
-							<input type="file" name="music_files[]" class="input-glass" accept="audio/*" multiple>
+							<label class="label-glass">Ajouter une ou plusieurs musiques</label>
+							<input type="file" name="music_files[]" class="input-glass" accept="audio/mpeg,audio/ogg,audio/wav,audio/mp4,audio/aac,audio/flac" multiple>
 						</div>
 
 						<div class="category-block">
@@ -80,15 +85,15 @@
 								<select name="title_select" class="input-glass">
 									<option value=""><?= $s['catOptionLabel'] ?></option>
 									<?php foreach ($s['categories'] as $cat): ?>
-										<option value="<?= htmlspecialchars($cat) ?>"><?= htmlspecialchars($cat) ?></option>
+										<option value="<?= $e((string) $cat) ?>"><?= $e((string) $cat) ?></option>
 									<?php endforeach; ?>
 								</select>
 								<span class="or-separator">OU</span>
-								<input type="text" name="new_category" placeholder="<?= $s['catNewLabel'] ?>" class="input-glass">
+								<input type="text" name="new_category" placeholder="<?= $s['catNewLabel'] ?>" class="input-glass" maxlength="100">
 							</div>
 						</div>
 
-						<input type="text" name="title_contenu" placeholder="Titre de l'article" class="input-glass" required>
+						<input type="text" name="title_contenu" placeholder="Titre de l'article" class="input-glass" maxlength="100" required>
 
 						<div class="editor-container">
 							<textarea id="contenu-<?= $s['table'] ?>" name="contenu" class="summernote"></textarea>

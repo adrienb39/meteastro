@@ -325,6 +325,7 @@
                                             $isEntity = is_object($astro);
                                             $id = $isEntity ? $astro->getId() : ($astro['id'] ?? null);
                                             $title = $isEntity ? $astro->getTitleContenu() : ($astro['title_contenu'] ?? 'Sans titre');
+                                            $title = html_entity_decode((string) $title, ENT_QUOTES | ENT_HTML5, 'UTF-8');
                                             $content = $isEntity ? $astro->getContenu() : ($astro['contenu'] ?? '');
                                             $filename = $isEntity ? $astro->getFilename() : ($astro['filename'] ?? null);
 
@@ -352,7 +353,7 @@
                                                             <?= htmlspecialchars($excerpt, ENT_QUOTES, 'UTF-8') ?>
                                                         </p>
 
-                                                        <a href="/divers/astronomie/contenu-astronomie.php?id=<?= urlencode($id) ?>"
+                                                        <a href="/astronomie/<?= (int) $id ?>"
                                                             class="btn btn-link p-0 text-primary text-decoration-none fw-bold">
                                                             DÉCODER LA SUITE &rarr;
                                                         </a>
@@ -360,7 +361,7 @@
 
                                                     <?php if (!empty($filename)): ?>
                                                         <div class="col-md-4 mt-3 mt-md-0 text-center">
-                                                            <img src="../../uploads/<?= htmlspecialchars($filename, ENT_QUOTES, 'UTF-8') ?>"
+                                                            <img src="/uploads/<?= rawurlencode((string) $filename) ?>"
                                                                 alt="<?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?>"
                                                                 class="img-fluid rounded object-fit-cover shadow-sm astro-carousel-img">
                                                         </div>
@@ -439,6 +440,7 @@
                                             $isEntity = is_object($meteo);
                                             $id = $isEntity ? $meteo->getId() : ($meteo['id'] ?? null);
                                             $title = $isEntity ? $meteo->getTitleContenu() : ($meteo['title_contenu'] ?? 'Sans titre');
+                                            $title = html_entity_decode((string) $title, ENT_QUOTES | ENT_HTML5, 'UTF-8');
                                             $content = $isEntity ? $meteo->getContenu() : ($meteo['contenu'] ?? '');
                                             $filename = $isEntity ? $meteo->getFilename() : ($meteo['filename'] ?? null);
 
@@ -466,7 +468,7 @@
                                                             <?= htmlspecialchars($excerpt, ENT_QUOTES, 'UTF-8') ?>
                                                         </p>
 
-                                                        <a href="/divers/meteorologie/contenu-meteorologie.php?id=<?= urlencode($id) ?>"
+                                                        <a href="/meteorologie/<?= (int) $id ?>"
                                                             class="btn btn-link p-0 text-primary text-decoration-none fw-bold">
                                                             DÉCODER LA SUITE &rarr;
                                                         </a>
@@ -474,7 +476,7 @@
 
                                                     <?php if (!empty($filename)): ?>
                                                         <div class="col-md-4 mt-3 mt-md-0 text-center">
-                                                            <img src="../../uploads/<?= htmlspecialchars($filename, ENT_QUOTES, 'UTF-8') ?>"
+                                                            <img src="/uploads/<?= rawurlencode((string) $filename) ?>"
                                                                 alt="<?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?>"
                                                                 class="img-fluid rounded object-fit-cover shadow-sm astro-carousel-img">
                                                         </div>

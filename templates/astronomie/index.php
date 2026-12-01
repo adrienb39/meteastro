@@ -1,6 +1,11 @@
 <?php
 $posts = $posts ?? [];
 $controllerAstroEvents = $astroEvents;
+$escape = static fn($value): string => htmlspecialchars(
+    html_entity_decode((string) $value, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+    ENT_QUOTES | ENT_SUBSTITUTE,
+    'UTF-8'
+);
 
 // $events = [
 //     ['title' => 'Éclipse Solaire Totale', 'date' => '2026-08-12 18:00:00', 'type' => 'future'],
@@ -1748,24 +1753,24 @@ $astroEvents = $controllerAstroEvents;
                 <article class="glass-card">
                     <a href="/astronomie/<?= $post['id'] ?>" class="card-anchor">
                         <div class="card-header">
-                            <span class="category-pill"><?= htmlspecialchars($post['title']) ?></span>
-                            <img src="/uploads/<?= $post['filename']; ?>" alt="" class="card-img">
+                            <span class="category-pill"><?= $escape($post['title']) ?></span>
+                            <img src="/uploads/<?= rawurlencode((string) $post['filename']) ?>" alt="" class="card-img">
                         </div>
 
                         <div class="card-content">
-                            <h2 class="post-title"><?= $post['title_contenu'] ?></h2>
+                            <h2 class="post-title"><?= $escape($post['title_contenu']) ?></h2>
 
                             <div class="post-excerpt">
                                 <?php
                                 $text = strip_tags($post['contenu']);
-                                echo (strlen($text) > 100) ? substr($text, 0, 100) . '...' : $text;
+                                echo $escape((strlen($text) > 100) ? substr($text, 0, 100) . '...' : $text);
                                 ?>
                                 <span class="read-more">Lire la suite <i class="fa-solid fa-arrow-right"></i></span>
                             </div>
 
                             <div class="post-footer">
                                 <div class="meta">
-                                    <i class="fa-regular fa-user"></i> <span><?= $post['name'] ?></span>
+                                    <i class="fa-regular fa-user"></i> <span><?= $escape($post['name']) ?></span>
                                 </div>
                                 <div class="meta">
                                     <i class="fa-regular fa-calendar-days"></i>

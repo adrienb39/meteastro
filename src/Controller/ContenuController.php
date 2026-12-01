@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Controller\Concerns\AuthAwareTrait;
 use App\Entity\Astronomie;
+use App\Entity\MenuConnect;
 use App\Entity\Meteorologie;
 use App\Service\ContenuMailer;
 use App\Service\UploadManager;
@@ -45,16 +46,26 @@ class ContenuController extends AbstractController
         $userId = $this->currentUserId();
 
         $itemId = $this->requestInt('id'); // ?id=xx -> item à afficher dans le panneau paramètres
+        $requestedType = isset($_GET['type']) ? trim((string) $_GET['type']) : null;
+        $requestedType = $requestedType !== '' ? $requestedType : null;
 
         $userList = $this->getUserPublications($userId);
-        $currentItem = $itemId
-            ? $this->loadOwnedItem($itemId, $userId)
-            : $this->loadFirstItem($userId);
+        try {
+            $currentItem = $itemId
+                ? $this->loadOwnedItem($itemId, $userId, $requestedType)
+                : $this->loadFirstItem($userId);
+        } catch (\InvalidArgumentException $e) {
+            $this->renderError(404, $e->getMessage());
+            return;
+        }
 
         if ($itemId && !$currentItem) {
             $this->renderError(404, "Cette publication n'existe pas ou ne vous appartient pas.");
             return;
         }
+
+        $menuItems = $this->em->getRepository(MenuConnect::class)
+            ->findBy([], ['parent' => 'ASC', 'id' => 'ASC']);
 
         $this->render('contenu/index', [
             'catsAstro' => $this->getCategories(Astronomie::class),
@@ -64,6 +75,10 @@ class ContenuController extends AbstractController
             'itemType' => $currentItem ? strtolower($currentItem->getType()) : null,
             'settingsShouldOpen' => $itemId !== null,
             'flashes' => $this->pullFlashes(),
+            'isConnected' => true,
+            'userName' => (string) ($_SESSION['name'] ?? ''),
+            'userEmail' => (string) ($_SESSION['email'] ?? ''),
+            'menuHtml' => $this->renderMenuItems($menuItems),
         ]);
     }
 
@@ -82,27 +97,67 @@ class ContenuController extends AbstractController
         }
 
         if (!$this->hasValidUpload('uploadfile')) {
-            $this->jsonOrRedirect(['status' => 'error', 'message' => "Erreur lors du téléchargement de l'image de couverture."], 'index.php', 422);
+            $this->jsonOrRedirect(['status' => 'error', 'message' => "Erreur lors du téléchargement de l'image de couverture."], '/contenu', 422);
             return;
         }
 
-        $title = trim($_POST['new_category'] ?? '') !== ''
-            ? htmlspecialchars(trim($_POST['new_category']))
-            : htmlspecialchars($_POST['title_select'] ?? '');
+        $newCategory = trim((string) ($_POST['new_category'] ?? ''));
+        $selectedCategory = trim((string) ($_POST['title_select'] ?? ''));
+        $title = $newCategory !== '' ? $newCategory : $selectedCategory;
 
-        if ($title === '') {
-            $this->jsonOrRedirect(['status' => 'error', 'message' => 'Veuillez sélectionner ou créer une catégorie.'], 'index.php', 422);
+        if ($title === '' || mb_strlen($title, 'UTF-8') > 100) {
+            $this->jsonOrRedirect(['status' => 'error', 'message' => 'Veuillez sélectionner ou créer une catégorie.'], '/contenu', 422);
+            return;
+        }
+
+        $titleContent = trim((string) ($_POST['title_contenu'] ?? ''));
+        if ($titleContent === '' || mb_strlen($titleContent, 'UTF-8') > 100) {
+            $this->jsonOrRedirect(['status' => 'error', 'message' => 'Le titre de la publication est obligatoire et limité à 100 caractères.'], '/contenu', 422);
+            return;
+        }
+
+        $storedFiles = [];
+        $filename = $this->uploads->uploadSingleImage($_FILES['uploadfile']);
+        if ($filename === null) {
+            $this->jsonOrRedirect(['status' => 'error', 'message' => "L'image de couverture est invalide ou dépasse la taille autorisée."], '/contenu', 422);
+            return;
+        }
+        $storedFiles[] = $filename;
+
+        $backgroundInput = $_FILES['background_img'] ?? [];
+        $backgroundFilename = null;
+        if ($this->countSelectedUploads($backgroundInput) > 0) {
+            $backgroundFilename = $this->uploads->uploadSingleImage($backgroundInput, 'bg_');
+            if ($backgroundFilename === null) {
+                $this->rejectUpload('L’image de fond doit être une image valide de moins de 20 Mo.', $storedFiles);
+                return;
+            }
+            $storedFiles[] = $backgroundFilename;
+        }
+
+        $galleryInput = $_FILES['gallery_files'] ?? [];
+        $galleryFiles = $this->uploads->uploadMultipleImages($galleryInput, 'gal_');
+        if (count($galleryFiles) !== $this->countSelectedUploads($galleryInput)) {
+            $this->rejectUpload('Chaque fichier de la galerie doit être une image valide de moins de 20 Mo.', [...$storedFiles, ...$galleryFiles]);
+            return;
+        }
+        $storedFiles = [...$storedFiles, ...$galleryFiles];
+
+        $musicInput = $_FILES['music_files'] ?? [];
+        $musicFiles = $this->uploads->uploadMultipleAudio($musicInput, 'music_');
+        if (count($musicFiles) !== $this->countSelectedUploads($musicInput)) {
+            $this->rejectUpload('Chaque fichier musical doit être un fichier audio valide de moins de 20 Mo.', [...$storedFiles, ...$musicFiles]);
             return;
         }
 
         $entity = new $entityClass();
         $entity->setTitle($title);
-        $entity->setTitleContenu(htmlspecialchars($_POST['title_contenu'] ?? ''));
-        $entity->setContenu($_POST['contenu'] ?? '');
-        $entity->setFilename($this->uploads->uploadSingle($_FILES['uploadfile']));
-        $entity->setBackgroundImg($this->uploads->uploadSingle($_FILES['background_img'] ?? [], null, 'bg_'));
-        $entity->setGalleryImages(implode(',', $this->uploads->uploadMultiple($_FILES['gallery_files'] ?? [], 'gal_')) ?: null);
-        $entity->setMusicFile(implode(',', $this->uploads->uploadMultiple($_FILES['music_files'] ?? [], 'music_')) ?: null);
+        $entity->setTitleContenu($titleContent);
+        $entity->setContenu((string) ($_POST['contenu'] ?? ''));
+        $entity->setFilename($filename);
+        $entity->setBackgroundImg($backgroundFilename);
+        $entity->setGalleryImages(implode(',', $galleryFiles) ?: null);
+        $entity->setMusicFile(implode(',', $musicFiles) ?: null);
         $entity->setVerified('n');
         $entity->setUser($this->em->getReference(\App\Entity\User::class, $this->currentUserId()));
 
@@ -119,7 +174,7 @@ class ContenuController extends AbstractController
             'music_file' => $entity->getMusicFile(),
         ], isEdit: false);
 
-        $this->jsonOrRedirect(['status' => 'created', 'id' => $entity->getId()], 'index.php?msg=' . urlencode('Publication réussie !'));
+        $this->jsonOrRedirect(['status' => 'created', 'id' => $entity->getId()], '/contenu');
     }
 
     /**
@@ -145,11 +200,57 @@ class ContenuController extends AbstractController
             return;
         }
 
-        $item->setTitleContenu(htmlspecialchars($_POST['title_contenu'] ?? ''));
-        $item->setContenu($_POST['contenu'] ?? '');
-        $item->setFilename($this->uploads->uploadSingle($_FILES['uploadfile'] ?? [], $item->getFilename()));
-        $item->setBackgroundImg($this->uploads->uploadSingle($_FILES['background_img'] ?? [], $item->getBackgroundImg()));
-        $item->setMusicFile($this->uploads->uploadSingle($_FILES['music_file'] ?? [], $item->getMusicFile()));
+        $titleContent = trim((string) ($_POST['title_contenu'] ?? ''));
+        if ($titleContent === '' || mb_strlen($titleContent, 'UTF-8') > 100) {
+            $this->jsonOrRedirect(['status' => 'error', 'message' => 'Le titre de la publication est obligatoire et limité à 100 caractères.'], '/contenu', 422);
+            return;
+        }
+
+        $storedFiles = [];
+        $filename = $item->getFilename();
+        $backgroundFilename = $item->getBackgroundImg();
+        foreach ([
+            'uploadfile' => ['prefix' => '', 'setter' => 'cover'],
+            'background_img' => ['prefix' => 'bg_', 'setter' => 'background'],
+        ] as $field => $config) {
+            $input = $_FILES[$field] ?? [];
+            if ($this->countSelectedUploads($input) === 0) {
+                continue;
+            }
+            $uploaded = $this->uploads->uploadSingleImage($input, $config['prefix']);
+            if ($uploaded === null) {
+                $this->rejectUpload('Les images doivent être valides et faire moins de 20 Mo.', $storedFiles);
+                return;
+            }
+            $storedFiles[] = $uploaded;
+            if ($config['setter'] === 'cover') {
+                $filename = $uploaded;
+            } else {
+                $backgroundFilename = $uploaded;
+            }
+        }
+
+        $galleryInput = $_FILES['gallery_files'] ?? [];
+        $galleryFiles = $this->uploads->uploadMultipleImages($galleryInput, 'gal_');
+        if (count($galleryFiles) !== $this->countSelectedUploads($galleryInput)) {
+            $this->rejectUpload('Chaque fichier de la galerie doit être une image valide de moins de 20 Mo.', [...$storedFiles, ...$galleryFiles]);
+            return;
+        }
+        $storedFiles = [...$storedFiles, ...$galleryFiles];
+
+        $musicInput = $_FILES['music_files'] ?? [];
+        $musicFiles = $this->uploads->uploadMultipleAudio($musicInput, 'music_');
+        if (count($musicFiles) !== $this->countSelectedUploads($musicInput)) {
+            $this->rejectUpload('Chaque fichier musical doit être un fichier audio valide de moins de 20 Mo.', [...$storedFiles, ...$musicFiles]);
+            return;
+        }
+
+        $item->setTitleContenu($titleContent);
+        $item->setContenu((string) ($_POST['contenu'] ?? ''));
+        $item->setFilename($filename);
+        $item->setBackgroundImg($backgroundFilename);
+        $item->setGalleryImages($this->mergeFileNames($item->getGalleryImages(), $galleryFiles));
+        $item->setMusicFile($this->mergeFileNames($item->getMusicFile(), $musicFiles));
         $item->setVerified('n');
 
         $this->em->flush();
@@ -160,10 +261,11 @@ class ContenuController extends AbstractController
             'contenu' => $item->getContenu(),
             'filename' => $item->getFilename(),
             'background_img' => $item->getBackgroundImg(),
+            'gallery_images' => $item->getGalleryImages(),
             'music_file' => $item->getMusicFile(),
         ], isEdit: true);
 
-        $this->jsonOrRedirect(['status' => 'updated'], 'index.php');
+        $this->jsonOrRedirect(['status' => 'updated'], '/contenu');
     }
 
     /**
@@ -210,7 +312,7 @@ class ContenuController extends AbstractController
         $this->em->flush();
 
         $this->flash('success', 'Configuration [Matrice: ' . strtoupper($type) . '] appliquée et synchronisée avec succès.');
-        $this->redirect('index.php?id=' . $item->getId());
+        $this->redirect('/contenu?id=' . $item->getId() . '&type=' . rawurlencode(strtolower($item->getType())));
     }
 
     // -------------------------------------------------------------------
@@ -243,9 +345,10 @@ class ContenuController extends AbstractController
         return $all;
     }
 
-    private function loadOwnedItem(int $id, int $userId): ?object
+    private function loadOwnedItem(int $id, int $userId, ?string $type = null): ?object
     {
-        foreach (self::TYPES as $class) {
+        $classes = $type === null ? self::TYPES : [$this->resolveEntityClass($type)];
+        foreach ($classes as $class) {
             $item = $this->em->getRepository($class)->findOneBy(['id' => $id, 'userId' => $userId]);
             if ($item) {
                 return $item;
@@ -302,5 +405,69 @@ class ContenuController extends AbstractController
         $flashes = $_SESSION['flash'] ?? [];
         unset($_SESSION['flash']);
         return $flashes;
+    }
+
+    private function renderMenuItems(array $items, int $parentId = 0): string
+    {
+        $html = '';
+        foreach ($items as $item) {
+            if ($item->getParent() !== $parentId) {
+                continue;
+            }
+
+            $hasChildren = false;
+            foreach ($items as $child) {
+                if ($child->getParent() === $item->getId()) {
+                    $hasChildren = true;
+                    break;
+                }
+            }
+
+            $class = htmlspecialchars((string) ($item->getClass() ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $url = htmlspecialchars($item->getUrl(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $name = htmlspecialchars(ucfirst($item->getMenuName()), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            if ($hasChildren) {
+                $html .= '<li class="nav-item dropdown">';
+                $html .= '<a class="nav-link dropdown-toggle ' . $class . '" href="' . $url . '" role="button" data-bs-toggle="dropdown" aria-expanded="false">' . $name . '</a>';
+                $html .= '<ul class="dropdown-menu shadow border-0 animate slideIn">';
+                $html .= $this->renderMenuItems($items, $item->getId());
+                $html .= '</ul></li>';
+                continue;
+            }
+
+            $linkClass = $parentId === 0 ? 'nav-link' : 'dropdown-item';
+            $html .= '<li><a class="' . $linkClass . ' ' . $class . '" href="' . $url . '">' . $name . '</a></li>';
+        }
+
+        return $html;
+    }
+
+    private function countSelectedUploads(array $files): int
+    {
+        $names = $files['name'] ?? '';
+        if (is_array($names)) {
+            return count(array_filter($names, static fn($name): bool => trim((string) $name) !== ''));
+        }
+
+        return trim((string) $names) === '' ? 0 : 1;
+    }
+
+    private function rejectUpload(string $message, array $storedFiles = []): void
+    {
+        foreach ($storedFiles as $filename) {
+            $this->uploads->delete($filename);
+        }
+        $this->jsonOrRedirect(['status' => 'error', 'message' => $message], '/contenu', 422);
+    }
+
+    private function mergeFileNames(?string $current, array $additions): ?string
+    {
+        $files = array_filter(
+            array_map('trim', explode(',', (string) $current)),
+            static fn(string $file): bool => $file !== '' && $file !== '0'
+        );
+        $files = array_values(array_unique([...$files, ...$additions]));
+
+        return $files === [] ? null : implode(',', $files);
     }
 }

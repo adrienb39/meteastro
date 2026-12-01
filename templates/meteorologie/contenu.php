@@ -1,6 +1,10 @@
 <?php
 $article = $article ?? [];
-$escape = static fn($value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+$escape = static fn($value): string => htmlspecialchars(
+    html_entity_decode((string) $value, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+    ENT_QUOTES | ENT_SUBSTITUTE,
+    'UTF-8'
+);
 $date = $article['date_meteorologie'] ?? null;
 $dateObject = $date instanceof DateTimeInterface ? $date : ($date ? new DateTimeImmutable((string) $date) : null);
 $background = !empty($article['background_img']) ? '/uploads/' . rawurlencode($article['background_img']) : '';

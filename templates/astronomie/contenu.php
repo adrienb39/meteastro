@@ -1,6 +1,11 @@
 <?php
 $article = $article ?? [];
 $jsonPlaylist = $jsonPlaylist ?? '[]';
+$escape = static fn($value): string => htmlspecialchars(
+    html_entity_decode((string) $value, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+    ENT_QUOTES | ENT_SUBSTITUTE,
+    'UTF-8'
+);
 
 $hudFeed = $article['hud_feed_id'] ?? '';
 $isAurora = ($hudFeed === 'astro_nebula_animated');
@@ -348,7 +353,7 @@ if (!empty($article['background_img'])) {
 
         <article class="article-card <?= $isAurora ? 'aurora-active' : ($isMatrixGrid ? 'matrix-active' : ($isStarfield ? 'starfield-active' : ($isDeepSpace ? 'deep-space-active' : ($isSupernova ? 'supernova-active' : ($isBlueprint ? 'blueprint-active' : ''))))) ?>">
             <div class="hero-banner">
-                <span class="category-badge"><?= htmlspecialchars($article['title']) ?></span>
+                <span class="category-badge"><?= $escape($article['title']) ?></span>
                 <?php if ($article['show_images']): ?>
                     <img class="hero-img" src="/uploads/<?= htmlspecialchars($article['filename']); ?>"
                         alt="Image de l'article">
@@ -356,7 +361,7 @@ if (!empty($article['background_img'])) {
             </div>
 
             <header class="article-header">
-                <h1 class="article-title"><?= $article['title_contenu'] ?></h1>
+                <h1 class="article-title"><?= $escape($article['title_contenu']) ?></h1>
 
                 <div class="article-meta">
                     <div class="meta-item">

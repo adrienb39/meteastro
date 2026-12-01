@@ -58,6 +58,7 @@ const ROUTE_PLACEHOLDERS = [
     '{numeroInscription}' => '([_a-zA-Z0-9\-]+)',
     '{page}'              => '([a-zA-Z0-9\-]+)',
     '{action}'            => '([a-zA-Z0-9\-]+)',
+    '{type}'               => '([a-zA-Z\-]+)',
     '{slugRandonnee}'     => '([a-zA-Z0-9\-]+)',
 ];
 

@@ -2,6 +2,9 @@
 /** @var object[] $userList @var object|null $currentItem */
 
 $e = static fn(?string $v): string => htmlspecialchars((string) $v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$displayText = static fn(?string $v): string => $e(
+    html_entity_decode((string) $v, ENT_QUOTES | ENT_HTML5, 'UTF-8')
+);
 ?>
 <div class="mt-4">
     <h3 class="h5 text-white mb-4"><i class="fa-solid fa-folder-open me-2 text-info"></i> Vos dernières activités</h3>
@@ -27,7 +30,7 @@ $e = static fn(?string $v): string => htmlspecialchars((string) $v, ENT_QUOTES |
                             <i class="fa-solid <?= $icon ?> text-primary"></i>
                         </div>
                         <div>
-                            <div class="fw-bold"><?= $e($item->getTitleContenu()) ?></div>
+                            <div class="fw-bold"><?= $displayText($item->getTitleContenu()) ?></div>
                             <div class="d-flex align-items-center gap-2">
                                 <small class="text-secondary small fw-normal text-uppercase" style="letter-spacing: 1px; font-size: 0.7rem;">
                                     <?= $e($type) ?>
@@ -54,7 +57,7 @@ $e = static fn(?string $v): string => htmlspecialchars((string) $v, ENT_QUOTES |
                                     <button type="button" class="dropdown-item small btn-edit-trigger"
                                             data-id="<?= (int) $item->getId() ?>"
                                             data-type="<?= $e($type) ?>"
-                                            data-title-c="<?= $e($item->getTitleContenu()) ?>"
+                                            data-title-c="<?= $displayText($item->getTitleContenu()) ?>"
                                             data-contenu="<?= $e($item->getContenu()) ?>"
                                             data-filename="<?= $e($item->getFilename()) ?>"
                                             data-bg="<?= $e($item->getBackgroundImg()) ?>"

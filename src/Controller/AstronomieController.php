@@ -57,10 +57,14 @@ class AstronomieController extends AbstractController
 
         $userPlaylist = [];
         foreach ($articlesAstronomie as $article) {
+            if (!$article->getEnableMusic()) {
+                continue;
+            }
+
             foreach (explode(',', (string) $article->getMusicFile()) as $file) {
                 $file = trim($file);
-                if ($file !== '' && !in_array($file, $userPlaylist, true)) {
-                    $userPlaylist[] = '/uploads/' . $file;
+                if ($file !== '' && $file !== '0' && !in_array($file, $userPlaylist, true)) {
+                    $userPlaylist[] = '/uploads/' . rawurlencode($file);
                 }
             }
         }
@@ -109,10 +113,12 @@ class AstronomieController extends AbstractController
         $menuHtml = ob_get_clean();
 
         $playlist = [];
-        foreach (explode(',', (string) $articleEntity->getMusicFile()) as $file) {
-            $file = trim($file);
-            if ($file !== '') {
-                $playlist[] = '/uploads/' . $file;
+        if ($articleEntity->getEnableMusic()) {
+            foreach (explode(',', (string) $articleEntity->getMusicFile()) as $file) {
+                $file = trim($file);
+                if ($file !== '' && $file !== '0') {
+                    $playlist[] = '/uploads/' . rawurlencode($file);
+                }
             }
         }
 

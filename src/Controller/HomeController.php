@@ -53,27 +53,12 @@ class HomeController extends AbstractController
         // --- Génération du menu ---
         $entityClass = $isConnected ? MenuConnect::class : MenuPrincipal::class;
         $menuItems = $this->entityManager
-            ->getRepository(MenuConnect::class)
+            ->getRepository($entityClass)
             ->findBy([], ['parent' => 'ASC', 'id' => 'ASC']);
 
         ob_start();
         self::renderBootstrapMenu($menuItems);
         $menuHtml = ob_get_clean();
-
-        // --- Playlist ---
-        $musicString = $article['music_file'] ?? '';
-        $userPlaylist = [];
-
-        if (!empty($musicString)) {
-            $files = explode(',', $musicString);
-            foreach ($files as $file) {
-                $file = trim($file);
-                if (!empty($file)) {
-                    $userPlaylist[] = "../../uploads/" . $file;
-                }
-            }
-        }
-        $jsonPlaylist = json_encode($userPlaylist);
 
         // --- Statistiques ---
         $this->addUniqueIP();
@@ -83,6 +68,20 @@ class HomeController extends AbstractController
         // --- Articles & Contact ---
         $articlesAstronomie = $this->entityManager->getRepository(Astronomie::class)->findBy(['verified' => true]);
         $articlesMeteorologie = $this->entityManager->getRepository(Meteorologie::class)->findBy(['verified' => true]);
+        $userPlaylist = [];
+        foreach (array_merge($articlesAstronomie, $articlesMeteorologie) as $article) {
+            if (!$article->getEnableMusic()) {
+                continue;
+            }
+
+            foreach (explode(',', (string) $article->getMusicFile()) as $file) {
+                $file = trim($file);
+                if ($file !== '' && $file !== '0') {
+                    $userPlaylist[] = '/uploads/' . rawurlencode($file);
+                }
+            }
+        }
+        $jsonPlaylist = json_encode(array_values(array_unique($userPlaylist)), JSON_UNESCAPED_SLASHES);
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_signal'])) {
             $this->contactProcess();

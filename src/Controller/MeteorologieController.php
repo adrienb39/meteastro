@@ -92,7 +92,9 @@ class MeteorologieController extends AbstractController
             'filename' => $article->getFilename(),
             'background_img' => $article->getBackgroundImg(),
             'gallery_images' => $article->getGalleryImages(),
+            'music_file' => $article->getMusicFile(),
             'show_images' => $article->getShowImages(),
+            'enable_music' => $article->getEnableMusic(),
             'date_meteorologie' => $article->getDateMeteorologie(),
             'name' => $article->getUser()->getName()
         ];
@@ -102,10 +104,14 @@ class MeteorologieController extends AbstractController
     {
         $playlist = [];
         foreach ($articles as $article) {
+            if (!$article->getEnableMusic()) {
+                continue;
+            }
+
             foreach (explode(',', (string) $article->getMusicFile()) as $file) {
                 $file = trim($file);
-                if ($file !== '' && !in_array($file, $playlist, true)) {
-                    $playlist[] = '/uploads/' . $file;
+                if ($file !== '' && $file !== '0' && !in_array($file, $playlist, true)) {
+                    $playlist[] = '/uploads/' . rawurlencode($file);
                 }
             }
         }

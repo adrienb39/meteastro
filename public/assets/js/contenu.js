@@ -26,8 +26,24 @@ $(document).ready(function () {
 		const form = btn.closest('form');
 		const fill = btn.querySelector('.progress-fill');
 		const text = btn.querySelector('.btn-text');
+		const defaultText = text.innerHTML;
+		const categorySelect = form.querySelector('[name="title_select"]');
+		const newCategory = form.querySelector('[name="new_category"]');
+		const clearCategoryError = () => categorySelect.setCustomValidity('');
+
+		categorySelect.addEventListener('change', clearCategoryError);
+		newCategory.addEventListener('input', clearCategoryError);
 
 		btn.addEventListener('click', function () {
+			if (!form.reportValidity()) return;
+
+			if (!categorySelect.value.trim() && !newCategory.value.trim()) {
+				categorySelect.setCustomValidity('Choisissez une catégorie ou saisissez-en une nouvelle.');
+				categorySelect.reportValidity();
+				return;
+			}
+			clearCategoryError();
+
 			const formData = new FormData(form);
 			const xhr = new XMLHttpRequest();
 
@@ -44,7 +60,7 @@ $(document).ready(function () {
 			xhr.onload = function () {
 				if (xhr.status === 200) {
 					text.innerHTML = '✅ Terminé !';
-					window.location.href = 'index.php';
+					window.location.href = '/contenu';
 				} else {
 					let message = 'Erreur lors de la publication.';
 					try {
@@ -54,7 +70,16 @@ $(document).ready(function () {
 					alert(message);
 					btn.classList.remove('uploading');
 					btn.style.pointerEvents = 'auto';
+					fill.style.width = '0%';
+					text.innerHTML = defaultText;
 				}
+			};
+			xhr.onerror = function () {
+				alert('Erreur réseau pendant le téléchargement.');
+				btn.classList.remove('uploading');
+				btn.style.pointerEvents = 'auto';
+				fill.style.width = '0%';
+				text.innerHTML = defaultText;
 			};
 
 			xhr.open('POST', form.getAttribute('action'));
@@ -96,21 +121,35 @@ $(document).ready(function () {
 		$('#prev-gallery').empty();
 		if (btn.data('gallery')) {
 			btn.data('gallery').toString().split(',').forEach((img) => {
-				if (img.trim() !== '') {
-					$('#prev-gallery').append(`<img src="${uploadPath}${img}" class="rounded border" style="width:50px; height:50px; object-fit:cover;">`);
-				}
+				const filename = img.trim();
+				if (!filename) return;
+				const image = document.createElement('img');
+				image.src = uploadPath + encodeURIComponent(filename);
+				image.alt = 'Image de la galerie';
+				image.className = 'rounded border';
+				image.style.cssText = 'width:50px;height:50px;object-fit:cover;';
+				document.getElementById('prev-gallery').append(image);
 			});
 		}
 
 		$('#container-prev-music').empty();
 		if (btn.data('music')) {
-			$('#container-prev-music').html(`
-				<div class="p-2 rounded bg-dark border border-secondary">
-					<small class="text-white-50 d-block mb-1">${btn.data('music')}</small>
-					<audio controls class="w-100" style="height: 30px;">
-						<source src="${uploadPath}${btn.data('music')}" type="audio/mpeg">
-					</audio>
-				</div>`);
+			btn.data('music').toString().split(',').forEach((file) => {
+				const filename = file.trim();
+				if (!filename) return;
+				const wrapper = document.createElement('div');
+				wrapper.className = 'p-2 rounded bg-dark border border-secondary mb-2';
+				const label = document.createElement('small');
+				label.className = 'text-white-50 d-block mb-1';
+				label.textContent = filename;
+				const audio = document.createElement('audio');
+				audio.controls = true;
+				audio.className = 'w-100';
+				audio.style.height = '30px';
+				audio.src = uploadPath + encodeURIComponent(filename);
+				wrapper.append(label, audio);
+				document.getElementById('container-prev-music').append(wrapper);
+			});
 		}
 
 		$('#edit-overlay-page').addClass('active');
@@ -139,6 +178,7 @@ $(document).ready(function () {
 
 		editBtn.addEventListener('click', function (e) {
 			e.preventDefault();
+			if (!form.reportValidity()) return;
 			const formData = new FormData(form);
 			const xhr = new XMLHttpRequest();
 
@@ -159,7 +199,12 @@ $(document).ready(function () {
 					icon.className = 'fas fa-check-circle me-3';
 					setTimeout(() => window.location.reload(), 1200);
 				} else {
-					alert('Échec de la transmission.');
+					let message = 'Échec de la transmission.';
+					try {
+						const body = JSON.parse(xhr.responseText);
+						if (body.message) message = body.message;
+					} catch (err) { /* response was not JSON */ }
+					alert(message);
 					resetBtn();
 				}
 			};
