@@ -252,7 +252,6 @@ $bodyClass = ($themeChoice === 'light') ? 'lightmode' : '';
             box-sizing: border-box;
         }
 
-        .navbar,
         #playerContainer {
             display: none !important;
         }

@@ -66,6 +66,41 @@ abstract class AbstractController
         return ob_get_clean();
     }
 
+    protected function renderMenuItems(array $items, int $parentId = 0): string
+    {
+        $html = '';
+        foreach ($items as $item) {
+            if ($item->getParent() !== $parentId) {
+                continue;
+            }
+
+            $hasChildren = false;
+            foreach ($items as $child) {
+                if ($child->getParent() === $item->getId()) {
+                    $hasChildren = true;
+                    break;
+                }
+            }
+
+            $class = htmlspecialchars((string) ($item->getClass() ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $url = htmlspecialchars($item->getUrl(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $name = htmlspecialchars(ucfirst($item->getMenuName()), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            if ($hasChildren) {
+                $html .= '<li class="nav-item dropdown">';
+                $html .= '<a class="nav-link dropdown-toggle ' . $class . '" href="' . $url . '" role="button" data-bs-toggle="dropdown" aria-expanded="false">' . $name . '</a>';
+                $html .= '<ul class="dropdown-menu shadow border-0 animate slideIn">';
+                $html .= $this->renderMenuItems($items, $item->getId());
+                $html .= '</ul></li>';
+                continue;
+            }
+
+            $linkClass = $parentId === 0 ? 'nav-link' : 'dropdown-item';
+            $html .= '<li><a class="' . $linkClass . ' ' . $class . '" href="' . $url . '">' . $name . '</a></li>';
+        }
+
+        return $html;
+    }
+
     public function renderError(int $code = 404, ?string $message = null, array $data = []): void
     {
         http_response_code($code);

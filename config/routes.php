@@ -22,4 +22,8 @@ return [
     '/contenu/creer/{type}' => ['ContenuController', 'create'],
     '/contenu/modifier' => ['ContenuController', 'edit'],
     '/contenu/parametres' => ['ContenuController', 'updateSettings'],
+    '/moderation' => ['ModerationController', 'index'],
+    '/moderation/valider/{type}/{id}' => ['ModerationController', 'valider'],
+    '/moderation/refuser/{type}/{id}' => ['ModerationController', 'refuser'],
+    '/redirect.php' => ['ModerationController', 'legacyMailRedirect'],
 ];

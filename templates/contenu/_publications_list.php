@@ -23,6 +23,13 @@ $displayText = static fn(?string $v): string => $e(
                 $isActive = $currentItem
                     && (int) $item->getId() === (int) $currentItem->getId()
                     && $type === strtolower($currentItem->getType());
+                $status = $item->getModerationStatus();
+                [$statusClass, $statusIcon, $statusLabel] = match ($status) {
+                    'approved' => ['status-verified', 'fa-check-double', 'Validé'],
+                    'rejected' => ['status-rejected', 'fa-circle-exclamation', 'À corriger'],
+                    'pending' => ['status-pending', 'fa-clock', 'En attente'],
+                    default => ['status-unknown', 'fa-circle-question', 'Statut inconnu'],
+                };
                 ?>
                 <div class="content-item d-flex align-items-center justify-content-between">
                     <div class="d-flex align-items-center gap-3 text-white">
@@ -43,13 +50,13 @@ $displayText = static fn(?string $v): string => $e(
                         </div>
                     </div>
                     <div class="d-flex align-items-center gap-2">
-                        <?php if ($item->getVerified()): ?>
-                            <span class="status-badge status-verified"><i class="fa-solid fa-check-double me-1"></i>Vérifié</span>
-                        <?php else: ?>
-                            <span class="status-badge status-pending"><i class="fa-solid fa-clock me-1"></i>En attente</span>
-                        <?php endif; ?>
+                        <span class="status-badge <?= $statusClass ?>">
+                            <i class="fa-solid <?= $statusIcon ?> me-1" aria-hidden="true"></i><?= $statusLabel ?>
+                        </span>
                         <div class="dropdown">
-                            <button class="btn btn-link text-secondary p-0" data-bs-toggle="dropdown">
+                            <button type="button" class="btn btn-link text-secondary p-0"
+                                    aria-label="Actions pour la publication" aria-expanded="false"
+                                    data-bs-toggle="dropdown" data-bs-boundary="viewport">
                                 <i class="fa-solid fa-ellipsis-vertical"></i>
                             </button>
                             <ul class="dropdown-menu dropdown-menu-dark">
@@ -62,7 +69,8 @@ $displayText = static fn(?string $v): string => $e(
                                             data-filename="<?= $e($item->getFilename()) ?>"
                                             data-bg="<?= $e($item->getBackgroundImg()) ?>"
                                             data-music="<?= $e($item->getMusicFile()) ?>"
-                                            data-gallery="<?= $e($item->getGalleryImages()) ?>">
+                                            data-gallery="<?= $e($item->getGalleryImages()) ?>"
+                                            data-rejection-reason="<?= $e($item->getRejectionReason()) ?>">
                                         <i class="fa-solid fa-pen me-2 small"></i>Modifier
                                     </button>
                                 </li>
@@ -75,6 +83,12 @@ $displayText = static fn(?string $v): string => $e(
                             </ul>
                         </div>
                     </div>
+                    <?php if ($status === 'rejected' && $item->getRejectionReason() !== null): ?>
+                        <div class="content-item-feedback" role="status">
+                            <strong>Motif de refus :</strong> <?= $e($item->getRejectionReason()) ?>
+                            <span>Modifiez la publication pour la renvoyer en vérification.</span>
+                        </div>
+                    <?php endif; ?>
                 </div>
             <?php endforeach; ?>
         <?php endif; ?>

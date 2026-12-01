@@ -62,6 +62,8 @@ const ROUTE_PLACEHOLDERS = [
     '{slugRandonnee}'     => '([a-zA-Z0-9\-]+)',
 ];
 
+const ROUTE_INTEGER_PLACEHOLDERS = ['id', 'idSection', 'idContenuSection', 'validationId'];
+
 /**
  * Transforme '/qrcodes/edit/{id}' en '#^/qrcodes/edit/(\d+)$#'.
  */
@@ -73,14 +75,23 @@ function compileRoute(string $pattern): string
 /**
  * Cherche la route correspondant à l'URI.
  *
- * @return array{0: string, 1: string, 2: array<int, string>}|null
+ * @return array{0: string, 1: string, 2: array<int, int|string>}|null
  *         [classe du contrôleur, action, paramètres capturés]
  */
 function matchRoute(array $routes, string $uri): ?array
 {
     foreach ($routes as $pattern => [$controllerName, $action]) {
         if (preg_match(compileRoute($pattern), $uri, $matches)) {
-            return ["App\\Controller\\{$controllerName}", $action, array_slice($matches, 1)];
+            $parameters = array_slice($matches, 1);
+            preg_match_all('/\{([a-zA-Z][a-zA-Z0-9_]*)\}/', $pattern, $placeholderMatches);
+
+            foreach ($placeholderMatches[1] as $index => $placeholder) {
+                if (in_array($placeholder, ROUTE_INTEGER_PLACEHOLDERS, true)) {
+                    $parameters[$index] = (int) $parameters[$index];
+                }
+            }
+
+            return ["App\\Controller\\{$controllerName}", $action, $parameters];
         }
     }
 

@@ -249,7 +249,6 @@ $bodyClass = ($themeChoice === 'light') ? 'lightmode' : '';
             box-sizing: border-box;
         }
 
-        .navbar,
         #playerContainer {
             display: none !important;
         }
@@ -351,7 +350,7 @@ $bodyClass = ($themeChoice === 'light') ? 'lightmode' : '';
                 </div>
 
                 <div class="forgot-link">
-                    <a href="forgot-password.php">Trajectoire perdue ? (Mdp oublié)</a>
+                    <a href="/connexion/forgot-password">Trajectoire perdue ? (Mdp oublié)</a>
                 </div>
 
                 <button type="submit" name="login" class="box-button btn-glow">

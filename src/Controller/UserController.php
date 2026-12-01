@@ -2,6 +2,8 @@
 
 namespace App\Controller;
 
+use App\Entity\MenuConnect;
+use App\Entity\MenuPrincipal;
 use App\Entity\User;
 use App\Service\MailService;
 use Doctrine\ORM\EntityManager;
@@ -51,8 +53,10 @@ class UserController extends AbstractController
                 $_SESSION['name'] = $user->getName();
                 $_SESSION['user_id'] = $user->getId();
                 $_SESSION['password'] = $user->getPassword();
+                $_SESSION['is_admin'] = false;
 
                 if ($user->getStatus() === 'verified') {
+                    $_SESSION['is_admin'] = $user->isAdmin();
                     $this->redirect('/');
 
                     exit();
@@ -75,6 +79,8 @@ class UserController extends AbstractController
 
         $this->render('connexion/login', [
             'hideSiteHeader' => true,
+            'showSiteShell' => true,
+            'menuHtml' => $this->buildMenuHtml(),
             'isConnected' => $isConnected,
             'errors' => $errors,
             'email' => $email,
@@ -148,6 +154,8 @@ class UserController extends AbstractController
 
         $this->render('connexion/signup', [
             'hideSiteHeader' => true,
+            'showSiteShell' => true,
+            'menuHtml' => $this->buildMenuHtml(),
             'isConnected' => $isConnected,
             'errors' => $errors,
             'name' => $name,
@@ -192,6 +200,8 @@ class UserController extends AbstractController
 
         $this->render('connexion/user-otp', [
             'hideSiteHeader' => true,
+            'showSiteShell' => true,
+            'menuHtml' => $this->buildMenuHtml(),
             'errors' => $errors,
         ]);
     }
@@ -234,6 +244,8 @@ class UserController extends AbstractController
 
         $this->render('connexion/forgot-password', [
             'hideSiteHeader' => true,
+            'showSiteShell' => true,
+            'menuHtml' => $this->buildMenuHtml(),
             'errors' => $errors,
             'email' => $email,
         ]);
@@ -269,6 +281,8 @@ class UserController extends AbstractController
 
         $this->render('connexion/reset-code', [
             'hideSiteHeader' => true,
+            'showSiteShell' => true,
+            'menuHtml' => $this->buildMenuHtml(),
             'errors' => $errors,
         ]);
     }
@@ -312,6 +326,8 @@ class UserController extends AbstractController
 
         $this->render('connexion/new-password', [
             'hideSiteHeader' => true,
+            'showSiteShell' => true,
+            'menuHtml' => $this->buildMenuHtml(),
             'errors' => $errors,
         ]);
     }
@@ -332,7 +348,55 @@ class UserController extends AbstractController
 
         $this->render('connexion/password-changed', [
             'hideSiteHeader' => true,
+            'showSiteShell' => true,
+            'menuHtml' => $this->buildMenuHtml(),
         ]);
+    }
+
+    private function buildMenuHtml(): string
+    {
+        $menuClass = $this->isConnected() ? MenuConnect::class : MenuPrincipal::class;
+        $items = $this->entityManager
+            ->getRepository($menuClass)
+            ->findBy([], ['parent' => 'ASC', 'id' => 'ASC']);
+
+        $itemsByParent = [];
+        foreach ($items as $item) {
+            $itemsByParent[(int) $item->getParent()][] = $item;
+        }
+
+        return $this->renderMenuLevel($itemsByParent, 0);
+    }
+
+    private function renderMenuLevel(array $itemsByParent, int $parentId, array $visited = []): string
+    {
+        $html = '';
+
+        foreach ($itemsByParent[$parentId] ?? [] as $item) {
+            $id = (int) $item->getId();
+            if (isset($visited[$id])) {
+                continue;
+            }
+
+            $label = htmlspecialchars((string) $item->getMenuName(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $url = htmlspecialchars((string) $item->getUrl(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $class = htmlspecialchars((string) ($item->getClass() ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $children = $this->renderMenuLevel($itemsByParent, $id, $visited + [$id => true]);
+
+            if ($children !== '') {
+                $html .= '<li class="nav-item dropdown">'
+                    . '<a class="nav-link dropdown-toggle ' . $class . '" href="' . $url . '"'
+                    . ' role="button" data-bs-toggle="dropdown" aria-expanded="false">' . $label . '</a>'
+                    . '<ul class="dropdown-menu shadow border-0 animate slideIn">' . $children . '</ul>'
+                    . '</li>';
+                continue;
+            }
+
+            $linkClass = $parentId === 0 ? 'nav-link' : 'dropdown-item';
+            $html .= '<li><a class="' . $linkClass . ' ' . $class . '" href="' . $url . '">' . $label . '</a></li>';
+        }
+
+        return $html;
     }
 
     public function logout(): void

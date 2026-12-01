@@ -67,11 +67,11 @@ class ContenuMailer
                 $isEdit
             );
             $mail->AltBody = sprintf(
-                "%s\nSection : %s\nTitre : %s\nApprouver : %s",
+                "%s\nSection : %s\nTitre : %s\nFile de modération : %s",
                 $isEdit ? 'Contenu modifié à vérifier' : 'Nouveau contenu à vérifier',
                 ucfirst($table),
                 $this->plain($data['title_c'] ?? ''),
-                $this->approvalUrl($table, $data['id'])
+                $this->moderationUrl()
             );
 
             return $mail->send();
@@ -138,12 +138,12 @@ class ContenuMailer
     private function buildBody(string $table, array $data, string $imgStatus, string $musicStatus, bool $isEdit): string
     {
         $title = $isEdit ? 'Contenu modifié à vérifier' : 'Nouveau contenu à vérifier';
-        $approveLabel = $isEdit ? 'VÉRIFIER ET APPROUVER LA MODIFICATION' : 'VÉRIFIER ET APPROUVER';
+        $moderationLabel = 'OUVRIR LA FILE DE MODÉRATION';
 
         $section = $this->e(ucfirst($table));
         $articleTitle = $this->e($this->plain($data['title_c'] ?? ''));
         $preview = strip_tags((string) ($data['contenu'] ?? ''), self::PREVIEW_ALLOWED_TAGS);
-        $url = $this->e($this->approvalUrl($table, $data['id']));
+        $url = $this->e($this->moderationUrl());
 
         return <<<HTML
             <div style="font-family: Arial, sans-serif; border: 1px solid #333; padding: 20px; border-radius: 10px; background-color: #f9f9f9;">
@@ -159,19 +159,19 @@ class ContenuMailer
                 <div style="text-align: center; margin-top: 20px;">
                     <a href="{$url}"
                        style="background-color: #22c55e; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">
-                       ✅ {$this->e($approveLabel)}
+                       🔍 {$this->e($moderationLabel)}
                     </a>
                 </div>
                 <p style="font-size: 11px; color: #999; margin-top: 25px; text-align: center;">
-                    L'approbation rendra le contenu immédiatement public.
+                    Connectez-vous avec un compte administrateur pour consulter et traiter cette publication.
                 </p>
             </div>
             HTML;
     }
 
-    private function approvalUrl(string $table, int|string $id): string
+    private function moderationUrl(): string
     {
-        return $this->publicUrl . '/redirect.php?' . http_build_query(['id' => (int) $id, 'table' => $table]);
+        return $this->publicUrl . '/moderation';
     }
 
     // -------------------------------------------------------------------

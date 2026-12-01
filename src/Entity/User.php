@@ -28,6 +28,9 @@ class User
     #[ORM\Column(name: 'status', type: "string")]
     private string $status;
 
+    #[ORM\Column(name: 'is_admin', type: 'boolean', options: ['default' => false])]
+    private bool $isAdmin = false;
+
     #[ORM\Column(name: 'newsletter', type: "integer", nullable: true)]
     private ?int $newsletter = null;
 
@@ -87,6 +90,16 @@ class User
     public function setStatus(string $status): void
     {
         $this->status = $status;
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->isAdmin;
+    }
+
+    public function setIsAdmin(bool $isAdmin): void
+    {
+        $this->isAdmin = $isAdmin;
     }
 
     public function getNewsletter(): ?int

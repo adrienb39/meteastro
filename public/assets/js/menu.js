@@ -2,9 +2,11 @@ const li = document.querySelectorAll('li.dropdown a');
 const btn = document.querySelector('.nav-btn');
 const nav = document.querySelector('ul.nav');
 
-btn.addEventListener('click', e=>{
-    nav.classList.toggle('toggle');
-})
+if (btn && nav) {
+    btn.addEventListener('click', () => {
+        nav.classList.toggle('toggle');
+    });
+}
 
 
 li.forEach((each)=>{

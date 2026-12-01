@@ -41,6 +41,10 @@ CREATE TABLE `astronomie` (
   `background_mode` varchar(20) NOT NULL DEFAULT 'animated',
   `hud_feed_id` varchar(100) DEFAULT NULL,
   `verified` tinyint(1) NOT NULL,
+  `moderation_status` varchar(20) NOT NULL DEFAULT 'pending',
+  `rejection_reason` text DEFAULT NULL,
+  `reviewed_at` datetime DEFAULT NULL,
+  `reviewed_by` int(11) DEFAULT NULL,
   `id_users` int(11) NOT NULL,
   `date_astronomie` datetime NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -93,6 +97,10 @@ CREATE TABLE `meteorologie` (
   `background_mode` varchar(20) NOT NULL DEFAULT 'animated',
   `hud_feed_id` varchar(100) DEFAULT NULL,
   `verified` tinyint(1) NOT NULL,
+  `moderation_status` varchar(20) NOT NULL DEFAULT 'pending',
+  `rejection_reason` text DEFAULT NULL,
+  `reviewed_at` datetime DEFAULT NULL,
+  `reviewed_by` int(11) DEFAULT NULL,
   `id_users` int(11) NOT NULL,
   `date_meteorologie` datetime NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -110,6 +118,7 @@ CREATE TABLE `users` (
   `password` varchar(255) NOT NULL,
   `code` mediumint(50) NOT NULL,
   `status` text NOT NULL,
+  `is_admin` tinyint(1) NOT NULL DEFAULT 0,
   `newsletter` tinyint(1) DEFAULT NULL,
   `last_version` varchar(10) DEFAULT NULL,
   `datetime` timestamp NOT NULL DEFAULT current_timestamp(),
@@ -125,7 +134,8 @@ CREATE TABLE `users` (
 --
 ALTER TABLE `astronomie`
   ADD PRIMARY KEY (`id`),
-  ADD KEY `FK_ASTRONOMIE_USERTABLE` (`id_users`);
+  ADD KEY `FK_ASTRONOMIE_USERTABLE` (`id_users`),
+  ADD KEY `IDX_ASTRONOMIE_MODERATION_STATUS` (`moderation_status`);
 
 --
 -- Index pour la table `menu_connect`
@@ -144,7 +154,8 @@ ALTER TABLE `menu_principal`
 --
 ALTER TABLE `meteorologie`
   ADD PRIMARY KEY (`id`),
-  ADD KEY `FK_METEOROLOGIE_USERTABLE` (`id_users`);
+  ADD KEY `FK_METEOROLOGIE_USERTABLE` (`id_users`),
+  ADD KEY `IDX_METEOROLOGIE_MODERATION_STATUS` (`moderation_status`);
 
 --
 -- Index pour la table `users`

@@ -19,7 +19,7 @@ $e = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | E
 <link rel="stylesheet" href="/assets/css/contenu.css">
 
 <div class="container py-5">
-	<div class="row align-items-start">
+	<div class="row g-4 align-items-start">
 		<div class="col-lg-7">
 			<div class="glass-container">
 
@@ -55,9 +55,25 @@ $e = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | E
 			</div>
 		</div>
 
-		<div class="col-lg-5 d-none d-lg-block text-center mt-5">
-			<img src="/assets/images/contenu.png" alt="Illustration astronomie" class="img-fluid rounded-4 shadow-lg" style="max-height: 450px;">
-			<div class="mt-4 text-white-50 fst-italic">"L'astronomie est l'école de la patience."</div>
+		<div class="col-lg-5 content-promo-column">
+			<aside class="content-promo-card" aria-labelledby="content-promo-title">
+				<div class="content-promo-copy">
+					<span class="content-promo-eyebrow"><i class="fa-solid fa-star me-2" aria-hidden="true"></i>Carnet d’observation</span>
+					<h2 id="content-promo-title">Le ciel a toujours une histoire à raconter.</h2>
+					<p>Partagez vos découvertes, vos images et les phénomènes qui vous ont émerveillé.</p>
+				</div>
+				<img
+					src="/assets/images/atelier-astronomie.svg"
+					alt="Un télescope installé près d’un observatoire, tourné vers une planète et les constellations."
+					class="content-promo-art"
+					width="960"
+					height="760"
+					loading="lazy">
+				<div class="content-promo-caption">
+					<span><i class="fa-solid fa-eye me-2" aria-hidden="true"></i>Observer</span>
+					<span><i class="fa-solid fa-pen me-2" aria-hidden="true"></i>Partager</span>
+				</div>
+			</aside>
 		</div>
 	</div>
 </div>

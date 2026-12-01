@@ -274,6 +274,60 @@
         </div>
     </div>
 
+    <section class="home-publishing-guide mb-5" aria-labelledby="publishing-guide-title">
+        <div class="home-guide-heading">
+            <div>
+                <span class="home-guide-eyebrow"><i class="fa-solid fa-compass me-2" aria-hidden="true"></i>Guide contributeur</span>
+                <h2 id="publishing-guide-title">Comment ajouter du contenu sur Meteastro&nbsp;?</h2>
+                <p>Partagez vos observations en astronomie ou en météorologie avec la communauté.</p>
+            </div>
+            <span class="home-guide-icon" aria-hidden="true"><i class="fa-solid fa-pen-to-square"></i></span>
+        </div>
+
+        <ol class="home-guide-steps">
+            <li class="home-guide-step">
+                <span class="home-step-number">01</span>
+                <h3>Ouvrez votre espace Contenus</h3>
+                <p>
+                    <?php if (!empty($isConnected)): ?>
+                        Accédez à votre espace depuis le menu ou le bouton ci-dessous.
+                    <?php else: ?>
+                        Connectez-vous ou créez un compte, puis ouvrez l’espace Contenus.
+                    <?php endif; ?>
+                </p>
+            </li>
+            <li class="home-guide-step">
+                <span class="home-step-number">02</span>
+                <h3>Rédigez votre publication</h3>
+                <p>Choisissez Astronomie ou Météorologie, sélectionnez ou créez une catégorie, puis ajoutez un titre et votre texte.</p>
+            </li>
+            <li class="home-guide-step">
+                <span class="home-step-number">03</span>
+                <h3>Ajoutez une image et envoyez</h3>
+                <p>L’image de couverture est obligatoire. Vous pouvez aussi joindre un fond, une galerie ou de la musique.</p>
+            </li>
+        </ol>
+
+        <div class="home-guide-footer">
+            <p class="home-guide-note">
+                <i class="fa-solid fa-circle-info me-2" aria-hidden="true"></i>
+                Chaque publication est vérifiée avant sa mise en ligne.
+            </p>
+            <div class="home-guide-actions">
+                <?php if (!empty($isConnected)): ?>
+                    <a href="/contenu" class="home-guide-primary">
+                        <i class="fa-solid fa-folder-open me-2" aria-hidden="true"></i>Accéder à mes contenus
+                    </a>
+                <?php else: ?>
+                    <a href="/connexion/signup" class="home-guide-primary">
+                        <i class="fa-solid fa-user-plus me-2" aria-hidden="true"></i>Créer un compte
+                    </a>
+                    <a href="/connexion/login" class="home-guide-secondary">J’ai déjà un compte</a>
+                <?php endif; ?>
+            </div>
+        </div>
+    </section>
+
     <div class="row justify-content-center mb-5">
         <div class="col-md-10 col-xl-8">
             <div class="glass-card shadow-lg">

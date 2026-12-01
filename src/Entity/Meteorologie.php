@@ -52,6 +52,18 @@ class Meteorologie
     #[ORM\Column(name: 'verified', type: 'boolean')]
     private bool $verified = false;
 
+    #[ORM\Column(name: 'moderation_status', type: 'string', length: 20, options: ['default' => 'pending'])]
+    private string $moderationStatus = 'pending';
+
+    #[ORM\Column(name: 'rejection_reason', type: 'text', nullable: true)]
+    private ?string $rejectionReason = null;
+
+    #[ORM\Column(name: 'reviewed_at', type: 'datetime', nullable: true)]
+    private ?DateTimeInterface $reviewedAt = null;
+
+    #[ORM\Column(name: 'reviewed_by', type: 'integer', nullable: true)]
+    private ?int $reviewedBy = null;
+
     #[ORM\Column(name: 'date_meteorologie', type: 'datetime')]
     private DateTimeInterface $dateMeteorologie;
 
@@ -205,9 +217,53 @@ class Meteorologie
      */
     public function setVerified(bool|int|string $verified): void
     {
-        $this->verified = is_string($verified)
-            ? in_array(strtolower(trim($verified)), ['o', 'y', 'oui', 'yes', '1', 'true'], true)
+        $this->verified = \is_string($verified)
+            ? \in_array(strtolower(trim($verified)), ['o', 'y', 'oui', 'yes', '1', 'true'], true)
             : (bool) $verified;
+    }
+
+    public function getModerationStatus(): string
+    {
+        return $this->moderationStatus;
+    }
+
+    public function setModerationStatus(string $moderationStatus): void
+    {
+        if (!\in_array($moderationStatus, ['pending', 'approved', 'rejected'], true)) {
+            throw new \InvalidArgumentException('Statut de modération invalide.');
+        }
+
+        $this->moderationStatus = $moderationStatus;
+    }
+
+    public function getRejectionReason(): ?string
+    {
+        return $this->rejectionReason;
+    }
+
+    public function setRejectionReason(?string $rejectionReason): void
+    {
+        $this->rejectionReason = $rejectionReason;
+    }
+
+    public function getReviewedAt(): ?DateTimeInterface
+    {
+        return $this->reviewedAt;
+    }
+
+    public function setReviewedAt(?DateTimeInterface $reviewedAt): void
+    {
+        $this->reviewedAt = $reviewedAt;
+    }
+
+    public function getReviewedBy(): ?int
+    {
+        return $this->reviewedBy;
+    }
+
+    public function setReviewedBy(?int $reviewedBy): void
+    {
+        $this->reviewedBy = $reviewedBy;
     }
 
     public function getDateMeteorologie(): DateTimeInterface

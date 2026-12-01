@@ -159,6 +159,10 @@ class ContenuController extends AbstractController
         $entity->setGalleryImages(implode(',', $galleryFiles) ?: null);
         $entity->setMusicFile(implode(',', $musicFiles) ?: null);
         $entity->setVerified('n');
+        $entity->setModerationStatus('pending');
+        $entity->setRejectionReason(null);
+        $entity->setReviewedAt(null);
+        $entity->setReviewedBy(null);
         $entity->setUser($this->em->getReference(\App\Entity\User::class, $this->currentUserId()));
 
         $this->em->persist($entity);
@@ -252,6 +256,10 @@ class ContenuController extends AbstractController
         $item->setGalleryImages($this->mergeFileNames($item->getGalleryImages(), $galleryFiles));
         $item->setMusicFile($this->mergeFileNames($item->getMusicFile(), $musicFiles));
         $item->setVerified('n');
+        $item->setModerationStatus('pending');
+        $item->setRejectionReason(null);
+        $item->setReviewedAt(null);
+        $item->setReviewedBy(null);
 
         $this->em->flush();
 
@@ -405,41 +413,6 @@ class ContenuController extends AbstractController
         $flashes = $_SESSION['flash'] ?? [];
         unset($_SESSION['flash']);
         return $flashes;
-    }
-
-    private function renderMenuItems(array $items, int $parentId = 0): string
-    {
-        $html = '';
-        foreach ($items as $item) {
-            if ($item->getParent() !== $parentId) {
-                continue;
-            }
-
-            $hasChildren = false;
-            foreach ($items as $child) {
-                if ($child->getParent() === $item->getId()) {
-                    $hasChildren = true;
-                    break;
-                }
-            }
-
-            $class = htmlspecialchars((string) ($item->getClass() ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-            $url = htmlspecialchars($item->getUrl(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-            $name = htmlspecialchars(ucfirst($item->getMenuName()), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-            if ($hasChildren) {
-                $html .= '<li class="nav-item dropdown">';
-                $html .= '<a class="nav-link dropdown-toggle ' . $class . '" href="' . $url . '" role="button" data-bs-toggle="dropdown" aria-expanded="false">' . $name . '</a>';
-                $html .= '<ul class="dropdown-menu shadow border-0 animate slideIn">';
-                $html .= $this->renderMenuItems($items, $item->getId());
-                $html .= '</ul></li>';
-                continue;
-            }
-
-            $linkClass = $parentId === 0 ? 'nav-link' : 'dropdown-item';
-            $html .= '<li><a class="' . $linkClass . ' ' . $class . '" href="' . $url . '">' . $name . '</a></li>';
-        }
-
-        return $html;
     }
 
     private function countSelectedUploads(array $files): int

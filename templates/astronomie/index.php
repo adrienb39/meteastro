@@ -1449,7 +1449,7 @@ $astroEvents = $controllerAstroEvents;
         </div>
     </section> -->
 
-<main class="container">
+<div class="container astro-content">
     <div class="astro-grid glass-card">
         <div class="neon-card glass-card" data-aos="fade-up" data-aos-delay="100">
             <h3 style="font-family:'Orbitron'; font-size: 0.8rem; color: var(--neon-blue);"><i
@@ -1783,7 +1783,7 @@ $astroEvents = $controllerAstroEvents;
             <?php endforeach; ?>
         </div>
     </div>
-</main>
+</div>
 
 <div id="apod-modal"
     style="display: none; position: fixed; z-index: 9999; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); align-items: center; justify-content: center; opacity: 0; transition: opacity 0.3s ease;">
@@ -1896,7 +1896,6 @@ $astroEvents = $controllerAstroEvents;
 
 <div id="panel-overlay" class="panel-overlay"></div>
 
-<script src="/js/divers.js"></script>
 <script src="https://unpkg.com/aos@next/dist/aos.js"></script>
 <script>
     document.addEventListener('DOMContentLoaded', () => {
@@ -1912,56 +1911,84 @@ $astroEvents = $controllerAstroEvents;
 
         // --- 3. NASA APOD (AVEC POPUP) ---
         const apodContainer = document.getElementById('apod-container');
-        const modal = document.getElementById('apod-modal'); // Assurez-vous d'avoir l'ID dans votre HTML
+        const apodTitle = document.getElementById('apod-title');
+        const modal = document.getElementById('apod-modal');
         const modalImg = document.getElementById('modal-img');
 
-        // Vérification si la donnée du jour existe déjà en local
-        if (localStorage.getItem('apod_date') === new Date().toDateString() && localStorage.getItem('apod_data')) {
-
-            // Chargement instantané depuis le stockage local (0 requête API)
-            const data = JSON.parse(localStorage.getItem('apod_data'));
-
-            document.getElementById('apod-title').innerText = data.title;
-
-            if (data.media_type === 'image') {
-                apodContainer.innerHTML = `<img src="${data.url}" alt="${data.title}" style="width:100%; height:100%; object-fit:cover; cursor:pointer;">`;
-
-                apodContainer.onclick = () => {
-                    modalImg.src = data.hdurl || data.url;
-                    modal.style.display = "flex";
-                    setTimeout(() => modal.style.opacity = "1", 10);
-                };
-            } else {
-                apodContainer.innerHTML = `<iframe src="${data.url}" style="width:100%; height:100%; border:none;"></iframe>`;
+        const renderApod = data => {
+            if (
+                !data ||
+                typeof data.title !== 'string' ||
+                typeof data.url !== 'string' ||
+                !['image', 'video'].includes(data.media_type)
+            ) {
+                throw new Error('Réponse NASA APOD invalide');
             }
 
-        } else {
+            apodTitle.textContent = data.title;
+            apodContainer.classList.remove('apod-unavailable');
+            apodContainer.onclick = null;
 
-            // Si pas en cache, appel à l'API NASA
-            fetch('https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY')
-                .then(r => r.json())
-                .then(data => {
-                    // Sauvegarde dans le localStorage
-                    localStorage.setItem('apod_data', JSON.stringify(data));
-                    localStorage.setItem('apod_date', new Date().toDateString());
+            if (data.media_type === 'image') {
+                const image = document.createElement('img');
+                image.src = data.url;
+                image.alt = data.title;
+                image.style.cssText = 'width:100%;height:100%;object-fit:cover;cursor:pointer;';
+                apodContainer.replaceChildren(image);
+                apodContainer.onclick = () => {
+                    modalImg.src = data.hdurl || data.url;
+                    modal.style.display = 'flex';
+                    setTimeout(() => modal.style.opacity = '1', 10);
+                };
+                return;
+            }
 
-                    document.getElementById('apod-title').innerText = data.title;
+            const frame = document.createElement('iframe');
+            frame.src = data.url;
+            frame.title = data.title;
+            frame.style.cssText = 'width:100%;height:100%;border:0;';
+            frame.allowFullscreen = true;
+            apodContainer.replaceChildren(frame);
+        };
 
-                    if (data.media_type === 'image') {
-                        apodContainer.innerHTML = `<img src="${data.url}" alt="${data.title}" style="width:100%; height:100%; object-fit:cover; cursor:pointer;">`;
-
-                        // Logique d'agrandissement au clic
-                        apodContainer.onclick = () => {
-                            modalImg.src = data.hdurl || data.url;
-                            modal.style.display = "flex";
-                            setTimeout(() => modal.style.opacity = "1", 10);
-                        };
-                    } else {
-                        apodContainer.innerHTML = `<iframe src="${data.url}" style="width:100%; height:100%; border:none;"></iframe>`;
+        const loadApod = async () => {
+            try {
+                if (localStorage.getItem('apod_date') === new Date().toDateString()) {
+                    const cachedData = localStorage.getItem('apod_data');
+                    if (cachedData) {
+                        try {
+                            renderApod(JSON.parse(cachedData));
+                            return;
+                        } catch (error) {
+                            console.warn('Cache NASA APOD invalide, rechargement des données.', error);
+                        }
                     }
-                })
-                .catch(err => console.error("Erreur APOD:", err));
-        }
+                }
+            } catch (error) {
+                console.warn('Cache NASA APOD indisponible.', error);
+            }
+
+            const response = await fetch('https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY');
+            if (!response.ok) {
+                throw new Error(`Erreur NASA APOD HTTP ${response.status}`);
+            }
+
+            const data = await response.json();
+            renderApod(data);
+            try {
+                localStorage.setItem('apod_data', JSON.stringify(data));
+                localStorage.setItem('apod_date', new Date().toDateString());
+            } catch (error) {
+                console.warn('Impossible de mettre en cache NASA APOD.', error);
+            }
+        };
+
+        loadApod().catch(error => {
+            console.error('Erreur APOD:', error);
+            apodContainer.classList.add('apod-unavailable');
+            apodContainer.textContent = 'Donnée NASA indisponible pour le moment.';
+            apodTitle.textContent = 'NASA APOD indisponible';
+        });
 
         // Fermeture du modal (clic n'importe où sur le modal)
         if (modal) {

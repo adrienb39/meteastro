@@ -57,6 +57,12 @@
 							<input type="text" name="title_contenu" id="edit-title-c" class="input-glass" maxlength="100" required>
 						</div>
 
+						<div class="edit-rejection-notice" id="edit-rejection-notice" hidden role="status">
+							<strong>Motif du refus</strong>
+							<p id="edit-rejection-text"></p>
+							<span>Après correction et enregistrement, la publication sera renvoyée en vérification.</span>
+						</div>
+
 						<div class="editor-container mb-4">
 							<label class="label-glass">Contenu de l'article</label>
 							<textarea id="edit-summernote" name="contenu"></textarea>

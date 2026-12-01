@@ -1,5 +1,5 @@
 <?php
-// Source unique pour la version affichée et le cache du service worker.
+// Source unique pour la version et la date affichées sur le site.
 $version = require __DIR__ . '/../public/version.php';
 
 $siteVersion  = $version['siteVersion'];
@@ -13,6 +13,7 @@ $dateAffichee = sprintf(
     $updated['month'],
     $updated['year']
 );
+$renderSiteShell = empty($hideSiteHeader) || !empty($showSiteShell);
 ?>
 <!DOCTYPE html>
 <?php if (empty($hideSiteHeader)): ?>
@@ -49,16 +50,6 @@ $dateAffichee = sprintf(
     <link rel="stylesheet" href="https://unpkg.com/aos@next/dist/aos.css" />
 
     <style>
-        <?php if (!empty($hideSiteHeader)): ?>
-            .login-page .info-bar,
-            .login-page .header-top,
-            .login-page .pwa-app,
-            .login-page .navbar,
-            .login-page .footer-glass {
-                display: none !important;
-            }
-
-        <?php endif; ?>
         <?php if (empty($hideSiteHeader)): ?>
             :root {
                 --glass: rgba(15, 23, 42, 0.7);
@@ -2557,7 +2548,7 @@ $dateAffichee = sprintf(
 
         <?php endif; ?>
     </style>
-    <?php if (empty($hideSiteHeader) || (!empty($hideSiteHeader) && !empty($newsletter))): ?>
+    <?php if ($renderSiteShell || (!empty($hideSiteHeader) && !empty($newsletter))): ?>
         <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
         <link rel="stylesheet" href="/assets/css/cookie.css">
@@ -2567,12 +2558,13 @@ $dateAffichee = sprintf(
         </script>
         <link rel='stylesheet' href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css'>
     <?php endif; ?>
+    <link rel="stylesheet" href="/assets/css/liquid-glass.css">
 </head>
 
 <body
-    class="astro-body <?= !empty($hideSiteHeader) ? 'login-page  ' : '' ?> <?php echo $bodyClass; ?> <?= $isAurora ? 'aurora-theme' : ($isMatrixGrid ? 'matrix-theme' : ($isStarfield ? 'starfield-theme' : ($isDeepSpace ? 'deep-space-theme' : ($isSupernova ? 'supernova-theme' : ($isBlueprint ? 'blueprint-theme' : ''))))) ?>">
+    class="astro-body <?= !empty($hideSiteHeader) ? 'login-page ' : '' ?><?= $renderSiteShell && !empty($hideSiteHeader) ? 'site-shell-visible ' : '' ?><?php echo $bodyClass; ?> <?= $isAurora ? 'aurora-theme' : ($isMatrixGrid ? 'matrix-theme' : ($isStarfield ? 'starfield-theme' : ($isDeepSpace ? 'deep-space-theme' : ($isSupernova ? 'supernova-theme' : ($isBlueprint ? 'blueprint-theme' : ''))))) ?>">
 
-    <?php if (empty($hideSiteHeader)): ?>
+    <?php if ($renderSiteShell): ?>
         <div id="star-field"></div>
         <div class="sun"></div>
         <div class="lens-flare"></div>
@@ -2917,40 +2909,41 @@ $dateAffichee = sprintf(
                 <div class="collapse navbar-collapse" id="mainNavbar">
                     <ul class="navbar-nav mx-auto mb-2 mb-lg-0">
                         <?= $menuHtml ?>
+                        <?php if (!empty($_SESSION['is_admin'])): ?>
+                            <?php $currentPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH); ?>
+                            <li class="nav-item">
+                                <a href="/moderation" class="nav-link <?= $currentPath === '/moderation' ? 'active' : '' ?>"
+                                    <?= $currentPath === '/moderation' ? 'aria-current="page"' : '' ?>>
+                                    <i class="fa-solid fa-shield-halved me-1" aria-hidden="true"></i>Modération
+                                </a>
+                            </li>
+                        <?php endif; ?>
                     </ul>
                 </div>
 
             </div>
         </nav>
 
-        <main class="container my-5">
-        </main>
-
-        <div class="container-mobile">
-        </div>
-
+        <?php if (empty($hideSiteHeader)): ?>
         <nav class="bottom-nav">
-            <a href="/divers/astronomie/astronomie.php"
-                class="nav-item <?php echo (basename($_SERVER['PHP_SELF']) == 'astronomie.php') ? 'active' : ''; ?>">
+            <a href="/astronomie" class="nav-item">
                 <span class="nav-icon">🪐</span>
                 <span class="nav-label">Astro</span>
             </a>
 
-            <a href="/divers/meteorologie/meteorologie.php"
-                class="nav-item <?php echo (basename($_SERVER['PHP_SELF']) == 'meteorologie.php') ? 'active' : ''; ?>">
+            <a href="/meteorologie" class="nav-item">
                 <span class="nav-icon">⛈️</span>
                 <span class="nav-label">Météo</span>
             </a>
 
             <a href="/#contacts" data-anchor="contacts"
-                class="nav-item <?php echo (basename($_SERVER['PHP_SELF']) == 'index.php' && (strpos($_SERVER['REQUEST_URI'], '#contacts') !== false || isset($_GET['contact']))) ? 'active' : ''; ?>">
+                class="nav-item">
                 <span class="nav-icon">✉️</span>
                 <span class="nav-label">Contact</span>
             </a>
 
             <?php if (isset($isConnected) && $isConnected === true): ?>
-                <a href="/redirect.php"
-                    class="nav-item <?php echo (basename($_SERVER['PHP_SELF']) == 'redirect.php') ? 'active' : ''; ?>">
+                <a href="/contenu" class="nav-item">
                     <span class="nav-icon">📝</span>
                     <span class="nav-label">Contenus</span>
                 </a>
@@ -2963,10 +2956,15 @@ $dateAffichee = sprintf(
                     </div>
 
                     <div class="nav-submenu" id="account-submenu">
-                        <a href="#parametres/"
-                            class="submenu-item <?php echo (basename($_SERVER['PHP_SELF']) == '#parametres/') ? 'active' : ''; ?>">
+                        <a href="#parametres/" class="submenu-item">
                             <span class="submenu-icon">⚙️</span> Paramètres
                         </a>
+                        <?php if (!empty($_SESSION['is_admin'])): ?>
+                            <a href="/moderation" class="submenu-item">
+                                <span class="submenu-icon"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></span>
+                                Modération des contenus
+                            </a>
+                        <?php endif; ?>
                         <hr class="submenu-divider">
                         <a href="/connexion/logout.php" class="submenu-item logout-item">
                             <span class="submenu-icon">🚪</span> Déconnexion
@@ -2974,19 +2972,18 @@ $dateAffichee = sprintf(
                     </div>
                 </div>
             <?php else: ?>
-                <a href="/connexion/login.php"
-                    class="nav-item <?php echo (basename($_SERVER['PHP_SELF']) == 'login.php') ? 'active' : ''; ?>">
+                <a href="/connexion/login" class="nav-item">
                     <span class="nav-icon">👤</span>
                     <span class="nav-label">Connexion</span>
                 </a>
 
-                <a href="/connexion/signup.php"
-                    class="nav-item <?php echo (basename($_SERVER['PHP_SELF']) == 'signup.php') ? 'active' : ''; ?>">
+                <a href="/connexion/signup" class="nav-item">
                     <span class="nav-icon">👤➕</span>
                     <span class="nav-label">S'inscrire</span>
                 </a>
             <?php endif; ?>
         </nav>
+        <?php endif; ?>
     <?php endif; ?>
     <?php if (empty($hideSiteHeader)): ?>
         <main class="container-fluid">
@@ -3000,7 +2997,7 @@ $dateAffichee = sprintf(
         </main>
     <?php endif; ?>
 
-    <?php if (empty($hideSiteHeader)): ?>
+    <?php if ($renderSiteShell): ?>
         <script>
             // Protection globale des images
             document.addEventListener('contextmenu', e => {
@@ -3013,6 +3010,10 @@ $dateAffichee = sprintf(
             // Gestion du Slide
             function handleNavigation() {
                 const overlay = document.getElementById('settings-overlay');
+                if (!overlay) {
+                    return;
+                }
+
                 if (window.location.hash === '#parametres/') {
                     overlay.classList.add('active');
                     document.body.style.overflow = 'hidden';
@@ -3026,6 +3027,42 @@ $dateAffichee = sprintf(
 
             // Protection images
             document.addEventListener('contextmenu', e => { if (e.target.tagName === 'IMG') e.preventDefault(); });
+        </script>
+        <script>
+            (() => {
+                const normalizePath = path => path.replace(/\/+$/, '') || '/';
+
+                function updateActiveLinks() {
+                    const currentUrl = new URL(window.location.href);
+                    const currentPath = normalizePath(currentUrl.pathname);
+                    const links = document.querySelectorAll('.navbar .navbar-nav a[href], .bottom-nav a[href]');
+                    links.forEach(link => {
+                        const targetUrl = new URL(link.getAttribute('href'), currentUrl);
+                        if (targetUrl.origin !== currentUrl.origin) return;
+
+                        const targetPath = normalizePath(targetUrl.pathname);
+                        const matchesHash = Boolean(targetUrl.hash)
+                            && targetPath === currentPath
+                            && targetUrl.hash === currentUrl.hash;
+                        const matchesPath = !targetUrl.hash
+                            && targetPath === currentPath
+                            && !(targetPath === '/' && currentUrl.hash);
+                        const isActive = matchesHash || matchesPath;
+
+                        link.classList.toggle('active', isActive);
+                        if (isActive) {
+                            link.setAttribute('aria-current', 'page');
+                            link.closest('li')?.classList.add('active');
+                        } else {
+                            link.removeAttribute('aria-current');
+                            link.closest('li')?.classList.remove('active');
+                        }
+                    });
+                }
+
+                updateActiveLinks();
+                window.addEventListener('hashchange', updateActiveLinks);
+            })();
         </script>
         <script>
             document.addEventListener('DOMContentLoaded', () => {
@@ -3373,7 +3410,7 @@ $dateAffichee = sprintf(
                 </footer>
             </div>
         </div>
-        <?php if (empty($hideSiteHeader)): ?>
+        <?php if ($renderSiteShell): ?>
             <script src="/assets/js/bootstrap.bundle.min.js"></script>
         <?php endif; ?>
         <script src="/assets/js/footer.js"></script>

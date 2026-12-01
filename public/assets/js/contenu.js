@@ -1,21 +1,25 @@
 $(document).ready(function () {
 	// --- Éditeurs Summernote ---
 	const summernoteConfig = {
-		height: 250,
+		height: 320,
 		lang: 'fr-FR',
+		dialogsInBody: true,
 		toolbar: [
 			['style', ['style']],
-			['font', ['bold', 'underline', 'clear']],
+			['font', ['bold', 'italic', 'underline', 'clear']],
 			['color', ['color']],
 			['para', ['ul', 'ol', 'paragraph']],
-			['insert', ['link', 'picture', 'video']],
+			['insert', ['link', 'picture', 'video', 'hr']],
 			['view', ['fullscreen', 'codeview', 'help']],
 		],
 	};
 
 	$('#contenu-astronomie').summernote({ ...summernoteConfig, placeholder: '<b>🔭 Partagez vos découvertes stellaires...</b><br>Détaillez vos observations, matériel utilisé, etc.' });
 	$('#contenu-meteorologie').summernote({ ...summernoteConfig, placeholder: '<b>☁️ Rapport météorologique...</b><br>Décrivez les phénomènes observés, températures, pressions...' });
-	$('#edit-summernote').summernote({ height: 400, lang: 'fr-FR' });
+	$('#edit-summernote').summernote({
+		...summernoteConfig,
+		placeholder: 'Rédigez ou mettez à jour le contenu de votre publication...',
+	});
 
 	// --- Popup nouvelle publication ---
 	$('#popup_open').on('click', () => $('#popup_overlay').addClass('active'));
@@ -105,6 +109,9 @@ $(document).ready(function () {
 		$('#edit-type').val(type);
 		$('#edit-title-c').val(btn.data('title-c'));
 		$('#edit-summernote').summernote('code', btn.data('contenu'));
+		const rejectionReason = btn.data('rejection-reason');
+		$('#edit-rejection-text').text(rejectionReason || '');
+		$('#edit-rejection-notice').prop('hidden', !rejectionReason);
 
 		if (btn.data('filename')) {
 			$('#prev-filename').attr('src', uploadPath + btn.data('filename')).show();
