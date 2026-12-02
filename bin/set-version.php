@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-$versionFile = dirname(__DIR__) . '/public/version.php';
+$versionFile = dirname(__DIR__) . '/config/version.json';
 $requestedVersion = $argv[1] ?? null;
 
 if (!is_string($requestedVersion) || !preg_match('/^\d+\.\d+\.\d+$/D', $requestedVersion)) {
@@ -10,7 +10,16 @@ if (!is_string($requestedVersion) || !preg_match('/^\d+\.\d+\.\d+$/D', $requeste
     exit(2);
 }
 
-$metadata = require $versionFile;
+$contents = file_get_contents($versionFile);
+if ($contents === false) {
+    throw new RuntimeException('Impossible de lire les métadonnées de version.');
+}
+
+try {
+    $metadata = json_decode($contents, true, 512, JSON_THROW_ON_ERROR);
+} catch (JsonException $exception) {
+    throw new UnexpectedValueException('Les métadonnées de version ne sont pas un JSON valide.', 0, $exception);
+}
 
 if (
     !is_array($metadata)
@@ -66,7 +75,7 @@ $metadata['updated'] = [
     'month' => $monthNames[(int) $today->format('n')],
     'year' => (int) $today->format('Y'),
 ];
-$contents = "<?php\nreturn " . var_export($metadata, true) . ";\n";
+$contents = json_encode($metadata, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . "\n";
 $directory = dirname($versionFile);
 $temporaryFile = tempnam($directory, '.version-');
 

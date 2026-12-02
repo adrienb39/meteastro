@@ -28,7 +28,7 @@ class MeteorologieController extends AbstractController
         $menuHtml = ob_get_clean();
 
         $articles = $this->entityManager->getRepository(Meteorologie::class)->findBy(
-            ['verified' => true],
+            ['moderationStatus' => 'approved'],
             ['dateMeteorologie' => 'DESC']
         );
 
@@ -54,7 +54,7 @@ class MeteorologieController extends AbstractController
         $id ??= filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
         $article = $id ? $this->entityManager->getRepository(Meteorologie::class)->find($id) : null;
 
-        if (!$article || !$article->getVerified()) {
+        if (!$article || $article->getModerationStatus() !== 'approved') {
             $this->renderError(404);
         }
 

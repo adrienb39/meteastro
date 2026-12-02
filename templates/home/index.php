@@ -330,7 +330,7 @@
 
     <div class="row justify-content-center mb-5">
         <div class="col-md-10 col-xl-8">
-            <div class="glass-card shadow-lg">
+            <div class="glass-card shadow-lg home-data-feed">
                 <div class="card-body p-4 p-md-5">
 
                     <h3 class="fw-bold mb-4 d-flex align-items-center">

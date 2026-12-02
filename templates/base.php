@@ -1,7 +1,4 @@
 <?php
-// Source unique pour la version et la date affichées sur le site.
-$version = require __DIR__ . '/../public/version.php';
-
 $siteVersion  = $version['siteVersion'];
 $appBuild     = $version['appBuild'];
 

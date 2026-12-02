@@ -7,6 +7,7 @@ use App\Entity\MenuConnect;
 use App\Entity\MenuPrincipal;
 use App\Entity\Meteorologie;
 use App\Entity\User;
+use App\Service\PublicDirectory;
 use Doctrine\ORM\EntityManager;
 use PHPMailer\PHPMailer\Exception;
 use PHPMailer\PHPMailer\PHPMailer;
@@ -66,8 +67,12 @@ class HomeController extends AbstractController
         $this->addUniqueIPMonthly();
 
         // --- Articles & Contact ---
-        $articlesAstronomie = $this->entityManager->getRepository(Astronomie::class)->findBy(['verified' => true]);
-        $articlesMeteorologie = $this->entityManager->getRepository(Meteorologie::class)->findBy(['verified' => true]);
+        $articlesAstronomie = $this->entityManager->getRepository(Astronomie::class)->findBy([
+            'moderationStatus' => 'approved',
+        ]);
+        $articlesMeteorologie = $this->entityManager->getRepository(Meteorologie::class)->findBy([
+            'moderationStatus' => 'approved',
+        ]);
         $userPlaylist = [];
         foreach (array_merge($articlesAstronomie, $articlesMeteorologie) as $article) {
             if (!$article->getEnableMusic()) {
@@ -172,7 +177,7 @@ class HomeController extends AbstractController
             $mail->addReplyTo($email, $pseudo);
 
             // Intégration du Logo
-            $logoPath = __DIR__ . '/../../public/assets/images/logo.png'; // Ajuster le chemin selon votre structure
+            $logoPath = PublicDirectory::root() . '/assets/images/logo.png';
             if (file_exists($logoPath)) {
                 $mail->addEmbeddedImage($logoPath, 'meteastro_logo');
                 $logoSrc = 'cid:meteastro_logo';

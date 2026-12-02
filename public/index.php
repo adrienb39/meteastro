@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Container;
 use App\Controller\ErrorController;
+use App\Service\PublicDirectory;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -30,14 +31,14 @@ $container->set(EntityManagerInterface::class, fn() => $entityManager);
 $container->set(EntityManager::class, fn() => $entityManager);
 $container->set('$entityManager', fn() => $entityManager);
 
-$container->value('$uploadDir',    ROOT_PATH . '/public/uploads');
+$container->value('$uploadDir',    PublicDirectory::root() . '/uploads');
 $container->value('$smtpHost',     getenv('SMTP_HOST') ?: 'smtp.gmail.com');
 $container->value('$smtpUsername', getenv('SMTP_USER') ?: '');
 $container->value('$smtpPassword', getenv('SMTP_PASS') ?: '');
 
 // Services à paramètres scalaires : à adapter à leurs constructeurs réels.
 // $container->set(\App\Service\UploadManager::class,
-//     fn() => new \App\Service\UploadManager(ROOT_PATH . '/public/uploads'));
+//     fn() => new \App\Service\UploadManager(PublicDirectory::root() . '/uploads'));
 // $container->set(\App\Service\ContenuMailer::class,
 //     fn() => new \App\Service\ContenuMailer(/* adresse de modération, config SMTP... */));
 

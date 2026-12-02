@@ -59,7 +59,7 @@ class Meteorologie
     private ?string $rejectionReason = null;
 
     #[ORM\Column(name: 'reviewed_at', type: 'datetime', nullable: true)]
-    private ?DateTimeInterface $reviewedAt = null;
+    private ?\DateTime $reviewedAt = null;
 
     #[ORM\Column(name: 'reviewed_by', type: 'integer', nullable: true)]
     private ?int $reviewedBy = null;
@@ -246,12 +246,12 @@ class Meteorologie
         $this->rejectionReason = $rejectionReason;
     }
 
-    public function getReviewedAt(): ?DateTimeInterface
+    public function getReviewedAt(): ?\DateTime
     {
         return $this->reviewedAt;
     }
 
-    public function setReviewedAt(?DateTimeInterface $reviewedAt): void
+    public function setReviewedAt(?\DateTime $reviewedAt): void
     {
         $this->reviewedAt = $reviewedAt;
     }

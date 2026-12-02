@@ -6,6 +6,7 @@ use App\Entity\Astronomie;
 use App\Entity\MenuConnect;
 use App\Entity\MenuPrincipal;
 use App\Entity\Meteorologie;
+use App\Service\PublicDirectory;
 use Doctrine\ORM\EntityManager;
 use PHPMailer\PHPMailer\Exception;
 use PHPMailer\PHPMailer\PHPMailer;
@@ -41,7 +42,7 @@ class AstronomieController extends AbstractController
 
         $articlesAstronomie = $this->entityManager
             ->getRepository(Astronomie::class)
-            ->findBy(['verified' => true]);
+            ->findBy(['moderationStatus' => 'approved']);
 
         $posts = array_map(static function (Astronomie $article): array {
             return [
@@ -99,7 +100,7 @@ class AstronomieController extends AbstractController
         }
 
         $articleEntity = $this->entityManager->getRepository(Astronomie::class)->find($id);
-        if (!$articleEntity || !$articleEntity->getVerified()) {
+        if (!$articleEntity || $articleEntity->getModerationStatus() !== 'approved') {
             $this->renderError(404);
         }
 
@@ -277,7 +278,7 @@ class AstronomieController extends AbstractController
             $mail->addReplyTo($email, $pseudo);
 
             // Intégration du Logo
-            $logoPath = __DIR__ . '/../../public/assets/images/logo.png'; // Ajuster le chemin selon votre structure
+            $logoPath = PublicDirectory::root() . '/assets/images/logo.png';
             if (file_exists($logoPath)) {
                 $mail->addEmbeddedImage($logoPath, 'meteastro_logo');
                 $logoSrc = 'cid:meteastro_logo';

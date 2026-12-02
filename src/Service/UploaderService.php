@@ -7,7 +7,7 @@ use Exception; // Utiliser l'exception de base ou une customisée
 class UploaderService
 {
     /**
-     * @var string Le chemin physique complet du répertoire de destination (ex: /var/www/public/uploads/medias/)
+     * @var string Le chemin physique complet du répertoire de destination.
      */
     private string $targetDirectory;
 

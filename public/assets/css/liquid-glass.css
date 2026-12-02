@@ -1240,6 +1240,82 @@ main .form-select,
     }
 }
 
+.home-data-feed {
+    height: 34rem;
+}
+
+.home-data-feed > .card-body {
+    display: flex;
+    height: 100%;
+    min-height: 0;
+    flex-direction: column;
+}
+
+.home-data-feed #newsTabsContent {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.home-data-feed #newsTabsContent > .tab-pane,
+.home-data-feed .carousel,
+.home-data-feed .carousel-inner,
+.home-data-feed .carousel-item,
+.home-data-feed .carousel-item > .row {
+    height: 100%;
+}
+
+.home-data-feed .carousel-item > .row {
+    min-height: 0;
+}
+
+.home-data-feed .carousel-item > .row > [class*="col-"]:first-child {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.home-data-feed .carousel-item h4 {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.home-data-feed .carousel-item p {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+}
+
+.home-data-feed .astro-carousel-img {
+    width: 100%;
+    height: clamp(10rem, 18vw, 13rem);
+    object-fit: cover;
+}
+
+@media (max-width: 767.98px) {
+    .home-data-feed {
+        height: 37.5rem;
+    }
+
+    .home-data-feed .carousel-item > .row {
+        align-content: center;
+        padding-block: 0.5rem;
+    }
+
+    .home-data-feed .astro-carousel-img {
+        height: 9rem;
+    }
+}
+
+@media (max-width: 420px) {
+    .home-data-feed {
+        height: 39rem;
+    }
+}
+
 .home-publishing-guide {
     padding: clamp(1.25rem, 3.5vw, 2.5rem);
     border: 1px solid var(--liquid-edge);

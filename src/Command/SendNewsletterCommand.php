@@ -2,6 +2,7 @@
 
 namespace App\Command;
 
+use App\Service\VersionMetadata;
 use App\Service\NewsletterMailerService;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -65,17 +66,6 @@ class SendNewsletterCommand extends Command
 
     private function getCurrentVersion(): string
     {
-        $version = require dirname(__DIR__, 2) . '/public/version.php';
-
-        if (
-            !is_array($version)
-            || !isset($version['siteVersion'])
-            || !is_string($version['siteVersion'])
-            || !preg_match('/^\d+\.\d+\.\d+$/D', $version['siteVersion'])
-        ) {
-            throw new \UnexpectedValueException('La source centrale de version est invalide.');
-        }
-
-        return $version['siteVersion'];
+        return VersionMetadata::load()['siteVersion'];
     }
 }

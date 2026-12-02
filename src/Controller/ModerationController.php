@@ -127,7 +127,7 @@ class ModerationController extends AbstractController
         $item->setVerified(true);
         $item->setModerationStatus('approved');
         $item->setRejectionReason(null);
-        $item->setReviewedAt(new \DateTimeImmutable());
+        $item->setReviewedAt(new \DateTime());
         $item->setReviewedBy($this->currentUserId());
         $this->em->flush();
 
@@ -167,7 +167,7 @@ class ModerationController extends AbstractController
         $item->setVerified(false);
         $item->setModerationStatus('rejected');
         $item->setRejectionReason($reason);
-        $item->setReviewedAt(new \DateTimeImmutable());
+        $item->setReviewedAt(new \DateTime());
         $item->setReviewedBy($this->currentUserId());
         $this->em->flush();
 

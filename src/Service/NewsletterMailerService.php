@@ -29,7 +29,7 @@ class NewsletterMailerService
     public function sendReleaseNewsletter(string $latestVersion): array
     {
         $logFile = $this->projectDir . '/logs/newsletter-cron.log';
-        $logoPath = $this->projectDir . '/public/ressources/logo.png';
+        $logoPath = PublicDirectory::root() . '/assets/images/logo.png';
 
         $userRepository = $this->entityManager->getRepository(User::class);
 

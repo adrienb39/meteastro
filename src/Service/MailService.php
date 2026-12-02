@@ -40,7 +40,7 @@ class MailService
         $this->pass     = $smtpPassword ?? (getenv('SMTP_PASS') ?: '');
         $this->fromName = $fromName ?? (getenv('SMTP_FROM_NAME') ?: 'Meteastro - Station de Contrôle');
         $this->port     = $smtpPort ?? (int) (getenv('SMTP_PORT') ?: 587);
-        $this->logoPath = __DIR__ . '/../../public/assets/images/logo.png';
+        $this->logoPath = PublicDirectory::root() . '/assets/images/logo.png';
         $this->logoUrl  = rtrim($publicBaseUrl, '/') . '/assets/images/logo.png';
     }
 

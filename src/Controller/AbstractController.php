@@ -2,6 +2,8 @@
 
 namespace App\Controller;
 
+use App\Service\VersionMetadata;
+
 abstract class AbstractController
 {
     private const TEMPLATES_DIR = __DIR__ . '/../../templates/';
@@ -45,7 +47,7 @@ abstract class AbstractController
         $content = $this->renderPartial($template, $data);
 
         // Le layout reçoit $content + ses variables par défaut + les données de la vue
-        extract($data + self::LAYOUT_DEFAULTS, EXTR_SKIP);
+        extract(['version' => VersionMetadata::load()] + $data + self::LAYOUT_DEFAULTS, EXTR_SKIP);
 
         require self::TEMPLATES_DIR . 'base.php';
     }
